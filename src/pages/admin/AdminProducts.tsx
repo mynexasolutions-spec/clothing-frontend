@@ -5,11 +5,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Edit2, Loader2, Image as ImageIcon } from 'lucide-react';
 import { formatINR } from '../../lib/formatCurrency';
 import {
-  getCategoryPath,
   getRootCategories,
+  getCategoryPath,
   resolveSubCategoryId,
   splitCategoryForForm,
 } from '../../lib/categoryHelpers';
+import {
+  buildProductImagesPayload,
+  getFirstProductImageUrl,
+} from '../../lib/productImage';
 
 export const AdminProducts: React.FC = () => {
   const queryClient = useQueryClient();
@@ -43,6 +47,7 @@ export const AdminProducts: React.FC = () => {
   const [featured, setFeatured] = useState(false);
   const [trending, setTrending] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
+  const [imageRemoved, setImageRemoved] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
   // Sizes & Colors States
@@ -59,11 +64,23 @@ export const AdminProducts: React.FC = () => {
     setIsUploading(true);
     try {
       const data = await uploadImage(file);
-      setImageUrl(data.url);
+      const url = data.url?.trim();
+      if (!url) throw new Error('Upload succeeded but no image URL was returned');
+
+      setImageUrl(url);
+      setImageRemoved(false);
+
+      // When editing, persist image immediately so it is not lost if Save is skipped
+      if (editingProduct?.id) {
+        const images = buildProductImagesPayload(url);
+        await updateProduct(editingProduct.id, { images });
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+      }
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to upload image');
+      alert(err.response?.data?.message || err.message || 'Failed to upload image');
     } finally {
       setIsUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -86,6 +103,7 @@ export const AdminProducts: React.FC = () => {
     setFeatured(false);
     setTrending(false);
     setImageUrl('');
+    setImageRemoved(false);
     setSizes(['S', 'M', 'L']);
     setColors([{ name: 'Default', hex: '#000000' }]);
     setCustomSize('');
@@ -138,7 +156,7 @@ export const AdminProducts: React.FC = () => {
     setSalePrice(p.salePrice || p.price);
     const { parentCategoryId: parentId, subCategoryName: subName } = splitCategoryForForm(
       p.categoryId,
-      flatCategories
+      flatCategories,
     );
     setParentCategoryId(parentId);
     setSubCategoryName(subName);
@@ -153,7 +171,8 @@ export const AdminProducts: React.FC = () => {
     setStock(p.stock !== undefined ? p.stock : 10);
     setFeatured(p.isNew || false);
     setTrending(p.isBestSeller || false);
-    setImageUrl(p.images?.[0] || '');
+    setImageUrl(getFirstProductImageUrl(p.images));
+    setImageRemoved(false);
     setSizes(p.sizes && p.sizes.length > 0 ? p.sizes : ['S', 'M', 'L']);
     setColors(p.colors && p.colors.length > 0 ? p.colors : [{ name: 'Default', hex: '#000000' }]);
     setCustomSize('');
@@ -166,13 +185,22 @@ export const AdminProducts: React.FC = () => {
     e.preventDefault();
     if (!name.trim() || !sku.trim()) return;
 
+    if (!parentCategoryId) {
+      alert('Please select a main category (create one under Admin → Categories first).');
+      return;
+    }
+    if (!subCategoryName.trim()) {
+      alert('Please enter a subcategory (e.g. Jeans, Tops, Kurtas).');
+      return;
+    }
+
     setIsSaving(true);
-    let resolvedCategoryId: string | undefined;
+    let resolvedCategoryId: string;
     try {
       resolvedCategoryId = await resolveSubCategoryId(
         parentCategoryId,
         subCategoryName,
-        flatCategories ?? []
+        flatCategories ?? [],
       );
       queryClient.invalidateQueries({ queryKey: ['categories'] });
     } catch (err: unknown) {
@@ -182,10 +210,7 @@ export const AdminProducts: React.FC = () => {
       return;
     }
 
-    // Build image payload array matching db expectation: { imageUrl, isMain: true, sortOrder: 0 }
-    const imagesPayload = imageUrl.trim()
-      ? [{ imageUrl: imageUrl.trim(), isMain: true, sortOrder: 0 }]
-      : undefined;
+    const imagesPayload = buildProductImagesPayload(imageUrl);
 
     const payload: any = {
       name,
@@ -210,6 +235,8 @@ export const AdminProducts: React.FC = () => {
 
     if (imagesPayload) {
       payload.images = imagesPayload;
+    } else if (editingProduct && imageRemoved) {
+      payload.images = [];
     }
 
     const onDone = () => setIsSaving(false);
@@ -245,17 +272,17 @@ export const AdminProducts: React.FC = () => {
 
       {/* Form Overlay Modal */}
       {isFormOpen && (
-        <div className="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] shadow-2xl overflow-hidden border border-neutral-100 flex flex-col animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-neutral-100 flex items-center justify-between bg-white z-10">
-              <h3 className="font-serif text-lg font-bold text-neutral-900">
+        <div className="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-hidden font-display">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[min(90vh,100dvh)] shadow-2xl overflow-hidden border border-neutral-100 flex flex-col min-h-0">
+            <div className="px-6 py-4 border-b border-neutral-100 flex items-center justify-between bg-white shrink-0">
+              <h3 className="font-display text-lg font-extrabold uppercase text-neutral-900 tracking-tight">
                 {editingProduct ? 'Edit Product' : 'Add New Product'}
               </h3>
               <button onClick={resetForm} className="text-neutral-400 hover:text-neutral-600 font-bold text-xl">✕</button>
             </div>
             
-            <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
-              <div className="p-6 flex-1 overflow-y-auto space-y-6">
+            <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+              <div data-lenis-prevent className="p-6 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Product Name</label>
@@ -305,37 +332,51 @@ export const AdminProducts: React.FC = () => {
 
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                    Category
+                    Main category
                   </label>
                   <select
                     required
                     value={parentCategoryId}
-                    onChange={(e) => setParentCategoryId(e.target.value)}
-                    className="w-full px-4 py-2.5 text-sm rounded-lg border border-neutral-200 focus:outline-none focus:border-[#8b1a2a] bg-white"
+                    onChange={(e) => {
+                      setParentCategoryId(e.target.value);
+                      setSubCategoryName('');
+                    }}
+                    className="w-full px-4 py-2.5 text-sm rounded-lg border border-neutral-200 focus:outline-none focus:border-[#8b1a2a] bg-white font-display"
                   >
-                    <option value="">— Select —</option>
+                    <option value="">— Select (e.g. Men, Women) —</option>
                     {rootCategories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
                       </option>
                     ))}
                   </select>
+                  <p className="text-[10px] text-neutral-400">
+                    Create main categories in Admin → Categories (leave parent empty).
+                  </p>
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                    Subcategory (type manually)
+                    Subcategory
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Jeans, Tops, Dresses, Cord Sets"
+                    list="subcategory-suggestions"
+                    placeholder="e.g. Jeans, Tops, Kurtas"
                     value={subCategoryName}
                     onChange={(e) => setSubCategoryName(e.target.value)}
-                    className="w-full px-4 py-2.5 text-sm rounded-lg border border-neutral-200 focus:outline-none focus:border-[#8b1a2a]"
+                    className="w-full px-4 py-2.5 text-sm rounded-lg border border-neutral-200 focus:outline-none focus:border-[#8b1a2a] font-display"
                   />
+                  <datalist id="subcategory-suggestions">
+                    {(flatCategories ?? [])
+                      .filter((c) => c.parentId === parentCategoryId)
+                      .map((c) => (
+                        <option key={c.id} value={c.name} />
+                      ))}
+                  </datalist>
                   <p className="text-[10px] text-neutral-400">
-                    Type your own subcategory. It appears under the shop menu automatically (e.g. Women → Jeans).
+                    Type a subcategory under the main category — e.g. Men → Jeans. Created automatically if new.
                   </p>
                 </div>
 
@@ -396,7 +437,10 @@ export const AdminProducts: React.FC = () => {
                       <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
                       <button
                         type="button"
-                        onClick={() => setImageUrl('')}
+                        onClick={() => {
+                          setImageUrl('');
+                          setImageRemoved(true);
+                        }}
                         className="absolute top-1 right-1 bg-white/80 rounded-full p-1 text-red-500 hover:bg-white"
                       >
                         <Trash2 size={12} />
@@ -637,7 +681,7 @@ export const AdminProducts: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-6 border-t border-neutral-100 flex justify-end gap-3 bg-neutral-50/50">
+            <div className="p-6 border-t border-neutral-100 flex justify-end gap-3 bg-neutral-50/50 shrink-0">
               <button
                 type="button"
                 onClick={resetForm}
@@ -688,8 +732,12 @@ export const AdminProducts: React.FC = () => {
               {products.map((p: any) => (
                 <tr key={p.id} className="hover:bg-neutral-50/55 transition-colors">
                   <td className="px-6 py-4 flex items-center gap-3">
-                    {p.images?.[0] ? (
-                      <img src={p.images[0]} alt={p.name} className="size-10 rounded-lg object-cover border border-neutral-200" />
+                    {getFirstProductImageUrl(p.images) ? (
+                      <img
+                        src={getFirstProductImageUrl(p.images)}
+                        alt={p.name}
+                        className="size-10 rounded-lg object-cover border border-neutral-200"
+                      />
                     ) : (
                       <div className="size-10 bg-neutral-100 border border-neutral-200 rounded-lg flex items-center justify-center text-neutral-400">
                         <ImageIcon size={16} />

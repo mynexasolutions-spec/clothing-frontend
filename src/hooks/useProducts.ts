@@ -1,14 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { getProducts, getCategories, getSections, getAllSections, getCollections, getProductById, getProductBySlug } from '../lib/api';
+import { useAdminAuth } from './useAdminAuth';
+import { catalogQueryOptions, STOREFRONT_PRODUCT_LIMIT } from '../lib/queryConfig';
 import type { Product } from '../data/products';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const mapDbProduct = (dbProduct: any): Product => {
-  const imgList =
-    dbProduct.images?.length > 0
-      ? dbProduct.images.map((img: any) => img.imageUrl)
-      : ['https://images.unsplash.com/photo-1591047139829-d91aecb6caea?q=80&w=1000&auto=format&fit=crop'];
+function parseColors(raw: DbProductRaw['colors']): Product['colors'] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return [{ name: 'Default', hex: '#000000' }];
+  }
+  return raw as Product['colors'];
+}
+
+export const mapDbProduct = (dbProduct: DbProductRaw): Product => {
+  const images = dbProduct.images ?? [];
+  const imgList = images
+    .map((img) => {
+      if (typeof img === 'string') return img.trim();
+      return img?.imageUrl?.trim() ?? '';
+    })
+    .filter((url): url is string => Boolean(url));
 
   return {
     id: dbProduct.id,
@@ -17,8 +29,8 @@ export const mapDbProduct = (dbProduct: any): Product => {
     price: Number(dbProduct.salePrice || dbProduct.mrp),
     category: (dbProduct.category?.slug || 'women') as Product['category'],
     images: imgList,
-    sizes: (dbProduct.sizes && dbProduct.sizes.length > 0) ? dbProduct.sizes : ['S', 'M', 'L'],
-    colors: (dbProduct.colors && dbProduct.colors.length > 0) ? dbProduct.colors : [{ name: 'Default', hex: '#000000' }],
+    sizes: dbProduct.sizes && dbProduct.sizes.length > 0 ? dbProduct.sizes : ['S', 'M', 'L'],
+    colors: parseColors(dbProduct.colors),
     description: dbProduct.shortDescription || dbProduct.name,
     details: dbProduct.longDescription ? [dbProduct.longDescription] : [''],
     rating: 4.8,
@@ -60,6 +72,57 @@ export interface DBCollection {
   status?: boolean;
 }
 
+/** Raw product shape from API before mapDbProduct */
+export type DbProductRaw = {
+  id: string;
+  name: string;
+  slug?: string;
+  sku?: string;
+  salePrice?: number | string;
+  mrp?: number | string;
+  shortDescription?: string | null;
+  longDescription?: string | null;
+  images?: Array<string | { imageUrl: string; sortOrder?: number; isMain?: boolean }>;
+  category?: { slug?: string; id?: string; name?: string };
+  categoryId?: string;
+  collection?: { id?: string; slug?: string };
+  collectionId?: string;
+  brand?: string;
+  weight?: number | string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  sizes?: string[];
+  colors?: Product['colors'] | unknown;
+  featured?: boolean;
+  trending?: boolean;
+  status?: boolean;
+  stock?: number;
+};
+
+export interface HomepageSection {
+  id: string;
+  title: string;
+  slug: string;
+  type?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+  linkUrl?: string | null;
+  subtitle?: string | null;
+  description?: string | null;
+  subtitleRight?: string | null;
+  titleRight?: string | null;
+  descriptionRight?: string | null;
+  buttonText?: string | null;
+  buttonTextRight?: string | null;
+  linkUrlRight?: string | null;
+  bannerImage?: string | null;
+  bannerImageRight?: string | null;
+  backgroundColor?: string | null;
+  backgroundColorRight?: string | null;
+  products?: DbProductRaw[];
+  orderedProductIds?: string[];
+}
+
 export const useProducts = (params?: {
   category?: string;
   search?: string;
@@ -67,14 +130,21 @@ export const useProducts = (params?: {
   limit?: number;
   admin?: boolean;
 }) => {
+  const isAdmin = params?.admin === true;
+  const queryParams = isAdmin
+    ? { ...params, admin: 'true', limit: params?.limit ?? 500 }
+    : {
+        ...params,
+        limit: params?.limit ?? STOREFRONT_PRODUCT_LIMIT,
+      };
+
   return useQuery<Product[]>({
-    queryKey: ['products', params],
+    queryKey: ['products', queryParams],
     queryFn: async () => {
-      const dbProducts = await getProducts(
-        params?.admin ? { ...params, admin: 'true', limit: params.limit ?? 500 } : params
-      );
+      const dbProducts = await getProducts(queryParams);
       return dbProducts.map(mapDbProduct);
     },
+    ...catalogQueryOptions,
   });
 };
 
@@ -84,24 +154,28 @@ export const useCategories = (params?: { flat?: boolean }) => {
     queryFn: async () => {
       return await getCategories(params);
     },
+    ...catalogQueryOptions,
   });
 };
 
 export const useSections = () => {
-  return useQuery<any[]>({
+  return useQuery<HomepageSection[]>({
     queryKey: ['sections'],
     queryFn: async () => {
       return await getSections();
     },
+    ...catalogQueryOptions,
   });
 };
 
 export const useAdminSections = () => {
-  return useQuery<any[]>({
+  const { isAdmin, authReady } = useAdminAuth();
+  return useQuery<HomepageSection[]>({
     queryKey: ['sections', 'admin'],
     queryFn: async () => {
       return await getAllSections();
     },
+    enabled: authReady && isAdmin,
   });
 };
 

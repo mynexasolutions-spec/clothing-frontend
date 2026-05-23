@@ -17,7 +17,15 @@ import {
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import { ImagePlaceholder } from "../components/ImagePlaceholder";
 import { useShop } from "../context/ShopContext";
-import { useSections, mapDbProduct } from "../hooks/useProducts";
+import {
+  useSections,
+  mapDbProduct,
+  type HomepageSection,
+} from "../hooks/useProducts";
+import {
+  HomeSectionSkeleton,
+  HomeSplitSkeleton,
+} from "../components/ui/skeleton";
 import type { Product } from "../data/products";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -284,11 +292,11 @@ const normalizeSectionType = (type?: string) => {
 };
 
 /** Type 2 — Our Collections style: small horizontal cards */
-function SectionCollections({ section }: { section: any }) {
+function SectionCollections({ section }: { section: HomepageSection }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scroll = (dir: number) =>
     scrollRef.current?.scrollBy({ left: dir * 200, behavior: "smooth" });
-  const products = section.products.map((p: any) => mapDbProduct(p));
+  const products = (section.products ?? []).map((p) => mapDbProduct(p));
 
   return (
     <Section className="w-full mb-16 overflow-hidden">
@@ -507,7 +515,7 @@ function SplitGridText({
  * Type 3 — Split banners
  * Mobile: 2×2 staggered grid | Desktop: two horizontal image+text cards
  */
-function SectionSplit({ section }: { section: any }) {
+function SectionSplit({ section }: { section: HomepageSection }) {
   const p0 = section.products?.[0] ? mapDbProduct(section.products[0]) : null;
   const p1 = section.products?.[1] ? mapDbProduct(section.products[1]) : null;
 
@@ -564,8 +572,8 @@ function SectionSplit({ section }: { section: any }) {
           subtitle={section.subtitle || "Ethnic Collection"}
           title={section.title || p0?.name || "Shop Collection"}
           description={section.description || p0?.description}
-          buttonText={section.buttonText}
-          linkUrl={section.linkUrl || (p0 ? `/product/${p0.id}` : "/shop")}
+          buttonText={section.buttonText ?? undefined}
+          linkUrl={section.linkUrl ?? (p0 ? `/product/${p0.id}` : "/shop")}
           backgroundColor={maroon}
           delay={0}
         />
@@ -575,8 +583,8 @@ function SectionSplit({ section }: { section: any }) {
           subtitle={section.subtitleRight || "Western Trend"}
           title={section.titleRight || p1?.name || "New Season"}
           description={section.descriptionRight || p1?.description}
-          buttonText={section.buttonTextRight}
-          linkUrl={section.linkUrlRight || (p1 ? `/product/${p1.id}` : "/shop")}
+          buttonText={section.buttonTextRight ?? undefined}
+          linkUrl={section.linkUrlRight ?? (p1 ? `/product/${p1.id}` : "/shop")}
           backgroundColor={mauve}
           delay={0.1}
         />
@@ -586,12 +594,12 @@ function SectionSplit({ section }: { section: any }) {
 }
 
 /** Type 4 — Shop by Department: large vertical category cards (now horizontal carousel) */
-function SectionDepartments({ section }: { section: any }) {
+function SectionDepartments({ section }: { section: HomepageSection }) {
   const navigate = useNavigate();
   const scrollRef = useRef<HTMLDivElement>(null);
   const scroll = (dir: number) =>
     scrollRef.current?.scrollBy({ left: dir * 340, behavior: "smooth" });
-  const products = section.products.map((p: any) => mapDbProduct(p));
+  const products = (section.products ?? []).map((p) => mapDbProduct(p));
 
   return (
     <Section className="px-4 sm:px-6 lg:px-8 mb-16 overflow-hidden">
@@ -649,11 +657,11 @@ function SectionDepartments({ section }: { section: any }) {
 }
 
 /** Type 1 — Product carousel (horizontal scroll, reference site) */
-function SectionCarousel({ section }: { section: any }) {
+function SectionCarousel({ section }: { section: HomepageSection }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scroll = (dir: number) =>
     scrollRef.current?.scrollBy({ left: dir * 300, behavior: "smooth" });
-  const products = section.products.map((p: any) => mapDbProduct(p));
+  const products = (section.products ?? []).map((p) => mapDbProduct(p));
 
   return (
     <Section className="px-4 sm:px-6 lg:px-8 mb-16 overflow-hidden">
@@ -683,9 +691,9 @@ function SectionCarousel({ section }: { section: any }) {
 }
 
 /* ─── Dynamic Section Wrapper (4 layout types from admin) ─── */
-function DynamicSection({ section }: { section: any }) {
+function DynamicSection({ section }: { section: HomepageSection }) {
   const layoutType = normalizeSectionType(section.type);
-  const hasProducts = section.products?.length > 0;
+  const hasProducts = (section.products?.length ?? 0) > 0;
 
   if (layoutType === "SPLIT") {
     return <SectionSplit section={section} />;
@@ -706,7 +714,11 @@ function DynamicSection({ section }: { section: any }) {
 /* ═══════════════════════════════════════════════════════════ */
 export const Home: React.FC = () => {
   const navigate = useNavigate();
-  const { data: dynamicSections } = useSections();
+  const {
+    data: dynamicSections,
+    isLoading: sectionsLoading,
+    isError: sectionsError,
+  } = useSections();
 
   /* ── Interactive Brand Story State ── */
   const [activeStoryTab, setActiveStoryTab] = useState(0);
@@ -835,9 +847,25 @@ export const Home: React.FC = () => {
       </Section>
 
       {/* ── 2. ADMIN HOMEPAGE SECTIONS (Display Order 0, 1, 2… right after Hero) ── */}
-      {dynamicSections?.map((section) => (
-        <DynamicSection key={section.id} section={section} />
-      ))}
+      {sectionsLoading && (
+        <>
+          <HomeSplitSkeleton />
+          <HomeSectionSkeleton />
+          <HomeSectionSkeleton />
+        </>
+      )}
+      {sectionsError && !sectionsLoading && (
+        <Section className="px-4 sm:px-6 lg:px-8 mb-16">
+          <p className="text-center text-sm text-neutral-500 font-medium py-12">
+            Collections could not load. Check your connection and refresh.
+          </p>
+        </Section>
+      )}
+      {!sectionsLoading &&
+        !sectionsError &&
+        dynamicSections?.map((section) => (
+          <DynamicSection key={section.id} section={section} />
+        ))}
 
       {/* ── 3. STATS ──────────────────────────────────────────── */}
       <Section className="px-4 sm:px-6 lg:px-8 py-12 bg-[#F3EFEA] border-y border-brand-border/60 mb-16">

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import type { Product } from '../data/products';
-import { useCartStore } from '../store/useCartStore';
+import { useCartStore, type AddToCartMode } from '../store/useCartStore';
 import { useWishlistStore } from '../store/useWishlistStore';
 
 export interface CartItem {
@@ -13,7 +13,13 @@ export interface CartItem {
 interface ShopContextType {
   cart: CartItem[];
   wishlist: string[];
-  addToCart: (product: Product, quantity: number, size: string, color: { name: string; hex: string }) => void;
+  addToCart: (
+    product: Product,
+    quantity: number,
+    size: string,
+    color: { name: string; hex: string },
+    options?: { mode?: AddToCartMode },
+  ) => void;
   removeFromCart: (productId: string, size: string, colorName: string) => void;
   updateCartQuantity: (productId: string, size: string, colorName: string, quantity: number) => void;
   clearCart: () => void;

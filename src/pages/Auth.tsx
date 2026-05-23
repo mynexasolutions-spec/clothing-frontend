@@ -28,20 +28,25 @@ export const Auth: React.FC = () => {
     try {
       if (mode === 'login') {
         const user = await login({ email, password });
+        const redirect = searchParams.get('redirect') || '/';
+        const safeRedirect = redirect.startsWith('/') ? redirect : '/';
         if (user.role === 'ADMIN') {
-          navigate('/admin');
+          navigate(safeRedirect.startsWith('/admin') ? safeRedirect : '/admin');
         } else {
-          navigate('/');
+          navigate(safeRedirect);
         }
       } else {
         const user = await signup({ name, email, password, phone });
+        const redirect = searchParams.get('redirect') || '/';
+        const safeRedirect = redirect.startsWith('/') ? redirect : '/';
         if (user.role === 'ADMIN') {
-          navigate('/admin');
+          navigate(safeRedirect.startsWith('/admin') ? safeRedirect : '/admin');
         } else {
-          navigate('/');
+          navigate(safeRedirect);
         }
       }
-    } catch (err) {
+    } catch (err: unknown) {
+      console.error(err);
       // Handled by store state error
     }
   };

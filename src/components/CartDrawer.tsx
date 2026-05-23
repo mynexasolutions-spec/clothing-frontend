@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, Tag, ArrowRight } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ImagePlaceholder } from './ImagePlaceholder';
+import { getProductImageUrl } from '../lib/optimizeImage';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -45,7 +45,6 @@ export const CartDrawer: React.FC = () => {
     <AnimatePresence>
       {isCartOpen && (
         <>
-          {/* Backdrop Blur Overlay */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -54,180 +53,196 @@ export const CartDrawer: React.FC = () => {
             className="fixed inset-0 z-50 bg-brand-charcoal/40 backdrop-blur-sm"
           />
 
-          {/* Sliding Panel */}
           <motion.div
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 bottom-0 z-50 w-full sm:max-w-md bg-brand-cream border-l border-brand-border/40 shadow-2xl flex flex-col h-[100dvh] text-left"
+            className="fixed right-0 top-0 bottom-0 z-50 w-full sm:max-w-md bg-brand-cream border-l border-brand-border/40 shadow-2xl flex flex-col h-dvh font-display text-left"
           >
-            {/* Drawer Header */}
-            <div className="p-6 border-b border-brand-border/40 flex items-center justify-between">
-              <h2 className="font-serif text-2xl tracking-wider text-brand-charcoal font-light">My Basket</h2>
+            <div className="p-5 sm:p-6 border-b border-brand-border/40 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] tracking-[0.25em] uppercase text-[#8b1a2a] font-bold">
+                  Superior Trends
+                </span>
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-brand-charcoal uppercase tracking-tight mt-1">
+                  My Basket
+                </h2>
+              </div>
               <button
+                type="button"
                 onClick={() => setIsCartOpen(false)}
-                className="text-brand-charcoal/60 hover:text-brand-charcoal p-1 rounded-full hover:bg-brand-charcoal/5 transition-all"
+                className="text-brand-charcoal/60 hover:text-[#8b1a2a] p-2 rounded-full hover:bg-white transition-all"
                 aria-label="Close Cart"
               >
                 <X size={22} />
               </button>
             </div>
 
-            {/* Cart Items Area */}
-            <div className="flex-grow overflow-y-auto py-4 px-6 space-y-6">
+            <div className="grow overflow-y-auto py-4 px-5 sm:px-6 space-y-5">
               {cart.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center space-y-6">
-                  <div className="w-16 h-16 rounded-full border border-brand-border/40 flex items-center justify-center text-brand-charcoal/30">
-                    <X size={28} />
+                <div className="h-full flex flex-col items-center justify-center text-center space-y-5 py-8">
+                  <div className="w-14 h-14 rounded-full border border-brand-border/40 flex items-center justify-center text-[#d4af37]">
+                    <X size={24} />
                   </div>
                   <div>
-                    <h3 className="font-serif text-xl text-brand-charcoal mb-2 font-light">Your basket is empty</h3>
-                    <p className="text-xs text-brand-text-muted max-w-xs mx-auto">
-                      Explore our collections and discover garments tailored to express your personal elegance.
+                    <h3 className="font-display text-lg font-extrabold text-brand-charcoal uppercase">
+                      Your basket is empty
+                    </h3>
+                    <p className="text-sm text-brand-text-muted max-w-xs mx-auto mt-2">
+                      Explore our collections and add pieces from the shop.
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => {
                       setIsCartOpen(false);
                       navigate('/shop');
                     }}
-                    className="bg-brand-charcoal text-brand-cream hover:bg-brand-gold hover:text-brand-charcoal transition-colors duration-300 px-6 py-3 tracking-widest text-xs uppercase font-bold"
+                    className="bg-[#8b1a2a] text-white hover:bg-[#6b1420] px-6 py-3 text-xs tracking-widest uppercase font-bold rounded-full transition-colors"
                   >
-                    Browse Collections
+                    Browse Shop
                   </button>
                 </div>
               ) : (
-                cart.map((item, idx) => (
-                  <div
-                    key={`${item.product.id}-${item.selectedSize}-${item.selectedColor.name}-${idx}`}
-                    className="flex space-x-4 border-b border-brand-border/40 pb-6 last:border-0"
-                  >
-                    {/* Item Image Placeholder */}
-                    <div className="w-20 h-24 bg-brand-card overflow-hidden flex-shrink-0 border border-brand-border/40">
-                      <ImagePlaceholder
-                        aspectRatio="aspect-[3/4]"
-                        src={item.product.images?.[0]}
-                        alt={item.product.name}
-                        label="Item"
-                        subLabel=""
-                        className="scale-90"
-                      />
-                    </div>
-
-                    {/* Item Content */}
-                    <div className="flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex justify-between items-start">
-                          <h4 className="text-xs text-brand-charcoal font-medium tracking-wide font-sans">
-                            {item.product.name}
-                          </h4>
-                          <span className="text-xs text-brand-gold font-bold">
-                            ₹{Number(item.product.price).toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                        <div className="flex items-center space-x-3 mt-1 text-[10px] text-brand-text-muted">
-                          <span>Size: {item.selectedSize}</span>
-                          <span className="flex items-center space-x-1">
-                            <span>Color:</span>
-                            <span
-                              className="w-2 h-2 rounded-full inline-block border border-brand-charcoal/10"
-                              style={{ backgroundColor: item.selectedColor.hex }}
-                            />
-                            <span>{item.selectedColor.name}</span>
-                          </span>
-                        </div>
+                cart.map((item, idx) => {
+                  const imageUrl = getProductImageUrl(item.product.images, 200);
+                  return (
+                    <div
+                      key={`${item.product.id}-${item.selectedSize}-${item.selectedColor.name}-${idx}`}
+                      className="flex gap-4 border-b border-brand-border/40 pb-5 last:border-0"
+                    >
+                      <div className="w-20 h-24 shrink-0 overflow-hidden rounded-lg border border-brand-border/40 bg-[#F3EFEA]">
+                        {imageUrl ? (
+                          <img
+                            src={imageUrl}
+                            alt={item.product.name}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center px-1">
+                            <span className="text-[9px] uppercase tracking-wider text-brand-text-muted text-center font-bold">
+                              No image
+                            </span>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Quantity Controls & Remove */}
-                      <div className="flex justify-between items-center mt-4">
-                        <div className="flex items-center border border-brand-border/40 rounded-none bg-brand-card">
+                      <div className="flex-1 flex flex-col justify-between min-w-0">
+                        <div>
+                          <div className="flex justify-between items-start gap-2">
+                            <h4 className="text-sm text-brand-charcoal font-extrabold uppercase tracking-wide line-clamp-2 font-display">
+                              {item.product.name}
+                            </h4>
+                            <span className="text-sm text-[#8b1a2a] font-black shrink-0">
+                              ₹{Number(item.product.price).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-brand-text-muted">
+                            <span>Size: {item.selectedSize}</span>
+                            <span className="flex items-center gap-1">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full border border-brand-charcoal/10"
+                                style={{ backgroundColor: item.selectedColor.hex }}
+                              />
+                              {item.selectedColor.name}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-between items-center mt-3">
+                          <div className="flex items-center border border-brand-border/40 rounded-lg bg-white">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCartQuantity(
+                                  item.product.id,
+                                  item.selectedSize,
+                                  item.selectedColor.name,
+                                  item.quantity - 1,
+                                  item.id,
+                                )
+                              }
+                              className="px-2.5 py-1.5 text-brand-charcoal/60 hover:text-[#8b1a2a] transition-colors"
+                              aria-label="Decrease quantity"
+                            >
+                              <Minus size={12} />
+                            </button>
+                            <span className="px-3 text-sm font-bold text-brand-charcoal">{item.quantity}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCartQuantity(
+                                  item.product.id,
+                                  item.selectedSize,
+                                  item.selectedColor.name,
+                                  item.quantity + 1
+                                )
+                              }
+                              className="px-2.5 py-1.5 text-brand-charcoal/60 hover:text-[#8b1a2a] transition-colors"
+                              aria-label="Increase quantity"
+                            >
+                              <Plus size={12} />
+                            </button>
+                          </div>
                           <button
+                            type="button"
                             onClick={() =>
-                              updateCartQuantity(
+                              removeFromCart(
                                 item.product.id,
                                 item.selectedSize,
                                 item.selectedColor.name,
-                                item.quantity - 1
+                                item.id,
                               )
                             }
-                            className="px-2 py-1 text-brand-charcoal/60 hover:text-brand-charcoal transition-colors"
-                            aria-label="Decrease quantity"
+                            className="text-brand-charcoal/40 hover:text-red-600 transition-colors p-1.5"
+                            aria-label="Remove item"
                           >
-                            <Minus size={10} />
-                          </button>
-                          <span className="px-3 text-xs font-semibold text-brand-charcoal">
-                            {item.quantity}
-                          </span>
-                          <button
-                            onClick={() =>
-                              updateCartQuantity(
-                                item.product.id,
-                                item.selectedSize,
-                                item.selectedColor.name,
-                                item.quantity + 1
-                              )
-                            }
-                            className="px-2 py-1 text-brand-charcoal/60 hover:text-brand-charcoal transition-colors"
-                            aria-label="Increase quantity"
-                          >
-                            <Plus size={10} />
+                            <Trash2 size={16} />
                           </button>
                         </div>
-                        <button
-                          onClick={() =>
-                            removeFromCart(
-                              item.product.id,
-                              item.selectedSize,
-                              item.selectedColor.name
-                            )
-                          }
-                          className="text-brand-charcoal/40 hover:text-red-500 transition-colors p-1"
-                          aria-label="Remove item"
-                        >
-                          <Trash2 size={14} />
-                        </button>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
-            {/* Cart Footer Summary (Visible only if cart has items) */}
             {cart.length > 0 && (
-              <div className="border-t border-brand-border/40 p-6 space-y-6 bg-brand-card">
-                {/* Coupon Code Entry */}
+              <div className="border-t border-brand-border/40 p-5 sm:p-6 space-y-5 bg-white">
                 <form onSubmit={handleApplyPromo} className="flex gap-2">
                   <div className="relative flex-1">
-                    <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-charcoal/30" size={14} />
+                    <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-[#d4af37]" size={14} />
                     <input
                       type="text"
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
-                      placeholder={promoCode ? `Applied: ${promoCode}` : "Promo Code (e.g. WELCOME20)"}
-                      className="w-full bg-brand-cream border border-brand-border/60 py-2 pl-9 pr-4 text-xs uppercase tracking-wider text-brand-charcoal placeholder-brand-charcoal/30 focus:outline-none focus:border-brand-gold transition-colors"
+                      placeholder={promoCode ? `Applied: ${promoCode}` : 'Promo (e.g. WELCOME20)'}
+                      className="w-full bg-brand-cream border border-brand-border/60 py-2.5 pl-9 pr-4 text-xs uppercase tracking-wider text-brand-charcoal placeholder-brand-text-muted focus:outline-none focus:border-[#d4af37] rounded-lg font-display"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="border border-brand-border/60 hover:border-brand-charcoal text-brand-charcoal hover:bg-brand-charcoal hover:text-brand-cream px-4 py-2 text-xs font-bold tracking-wider transition-colors uppercase"
+                    className="border border-brand-border/60 hover:border-[#8b1a2a] text-brand-charcoal hover:bg-[#8b1a2a] hover:text-white px-4 py-2.5 text-xs font-bold tracking-wider transition-colors uppercase rounded-lg"
                   >
                     Apply
                   </button>
                 </form>
-                {promoError && <p className="text-red-500 text-[10px] tracking-wide mt-1">{promoError}</p>}
+                {promoError && <p className="text-red-600 text-xs font-medium">{promoError}</p>}
                 {promoCode && (
-                  <p className="text-emerald-600 text-[10px] tracking-wide mt-1">
-                    Promo code "{promoCode}" applied successfully!
+                  <p className="text-emerald-600 text-xs font-medium">
+                    Promo &quot;{promoCode}&quot; applied.
                   </p>
                 )}
 
-                {/* Subtotals & Math */}
-                <div className="space-y-2 text-xs text-brand-text-muted">
+                <div className="space-y-2 text-sm text-brand-text-muted">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
-                    <span className="text-brand-charcoal font-medium">₹{Number(cartTotal).toLocaleString('en-IN')}</span>
+                    <span className="text-brand-charcoal font-semibold">
+                      ₹{Number(cartTotal).toLocaleString('en-IN')}
+                    </span>
                   </div>
                   {discount > 0 && (
                     <div className="flex justify-between text-emerald-600">
@@ -237,18 +252,20 @@ export const CartDrawer: React.FC = () => {
                   )}
                   <div className="flex justify-between">
                     <span>Shipping</span>
-                    <span className="text-brand-charcoal font-medium">Complimentary</span>
+                    <span className="text-brand-charcoal font-semibold">Complimentary</span>
                   </div>
-                  <div className="border-t border-brand-border/40 my-2 pt-2 flex justify-between text-sm font-semibold text-brand-charcoal">
-                    <span className="font-serif">Total Due</span>
-                    <span className="text-brand-gold text-base font-bold">₹{Number(grandTotal).toLocaleString('en-IN')}</span>
+                  <div className="border-t border-brand-border/40 pt-3 flex justify-between">
+                    <span className="font-display font-extrabold text-brand-charcoal uppercase">Total</span>
+                    <span className="font-display text-lg font-black text-[#8b1a2a]">
+                      ₹{Number(grandTotal).toLocaleString('en-IN')}
+                    </span>
                   </div>
                 </div>
 
-                {/* Actions */}
                 <button
+                  type="button"
                   onClick={handleCheckoutClick}
-                  className="w-full bg-brand-charcoal text-brand-cream hover:bg-brand-gold hover:text-brand-charcoal transition-colors duration-300 py-4 flex items-center justify-center gap-2 tracking-widest text-xs uppercase font-bold shadow-md"
+                  className="w-full bg-[#8b1a2a] text-white hover:bg-[#6b1420] py-4 flex items-center justify-center gap-2 tracking-widest text-xs uppercase font-bold rounded-full shadow-md transition-colors"
                 >
                   Proceed to Checkout <ArrowRight size={14} />
                 </button>

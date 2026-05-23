@@ -1,17 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, ShoppingBag, FolderTree, ArrowLeft, LogOut, Menu, X } from 'lucide-react';
+import {
+  LayoutDashboard,
+  ShoppingBag,
+  FolderTree,
+  Package,
+  ArrowLeft,
+  LogOut,
+  Menu,
+  X,
+  Loader2,
+  FileText,
+  Mail,
+} from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useAdminAuth } from '../../hooks/useAdminAuth';
 import { AdminSidebarSales } from './AdminSidebarSales';
 
 export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuthStore();
-  const [bypassGuard, setBypassGuard] = useState(false);
+  const { isAdmin, authReady } = useAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const isAdmin = user?.role === 'ADMIN' || bypassGuard;
+  useEffect(() => {
+    if (authReady && !isAdmin) {
+      const redirect = encodeURIComponent(location.pathname);
+      navigate(`/auth?mode=login&redirect=${redirect}`, { replace: true });
+    }
+  }, [authReady, isAdmin, location.pathname, navigate]);
 
   const handleLogout = async () => {
     await logout();
@@ -23,6 +41,9 @@ export const AdminLayout: React.FC = () => {
     { path: '/admin/products', label: 'Products', icon: <ShoppingBag size={18} /> },
     { path: '/admin/categories', label: 'Categories', icon: <FolderTree size={18} /> },
     { path: '/admin/sections', label: 'Homepage Sections', icon: <LayoutDashboard size={18} /> },
+    { path: '/admin/orders', label: 'Orders', icon: <Package size={18} /> },
+    { path: '/admin/blogs', label: 'Blog', icon: <FileText size={18} /> },
+    { path: '/admin/contact', label: 'Contact', icon: <Mail size={18} /> },
   ];
 
   const closeSidebar = () => setSidebarOpen(false);
@@ -49,7 +70,7 @@ export const AdminLayout: React.FC = () => {
         </button>
       </div>
 
-      <nav className="flex-1 px-3 sm:px-4 py-4 sm:py-6 space-y-1 overflow-y-auto">
+      <nav data-lenis-prevent className="flex-1 min-h-0 px-3 sm:px-4 py-4 sm:py-6 space-y-1 overflow-y-auto overscroll-contain">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
@@ -104,34 +125,13 @@ export const AdminLayout: React.FC = () => {
     </>
   );
 
-  if (!isAdmin) {
+  if (!authReady || !isAdmin) {
     return (
-      <div className="min-h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white text-center font-display">
-        <div className="max-w-md w-full p-6 sm:p-8 rounded-2xl bg-neutral-900 border border-neutral-800 shadow-2xl space-y-6">
-          <div className="size-16 mx-auto rounded-full bg-[#8b1a2a]/30 border border-[#8b1a2a]/60 flex items-center justify-center text-[#8b1a2a] font-serif font-black text-2xl">
-            A
-          </div>
-          <div className="space-y-2">
-            <h1 className="font-display text-xl sm:text-2xl font-extrabold uppercase">Restricted Access</h1>
-            <p className="text-xs text-neutral-400">Only boutique administrators can access this control panel.</p>
-          </div>
-          <div className="pt-4 space-y-3">
-            <button
-              type="button"
-              onClick={() => setBypassGuard(true)}
-              className="w-full bg-[#8b1a2a] text-white py-3 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-[#6b1420] transition-colors"
-            >
-              Access with Demo Bypass
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="w-full bg-neutral-800 text-neutral-300 py-3 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-neutral-700 hover:text-white transition-colors"
-            >
-              Return to Store
-            </button>
-          </div>
-        </div>
+      <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center gap-3 font-display">
+        <Loader2 className="animate-spin text-[#8b1a2a]" size={32} />
+        <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+          {authReady ? 'Redirecting to sign in…' : 'Restoring session…'}
+        </p>
       </div>
     );
   }
@@ -150,7 +150,7 @@ export const AdminLayout: React.FC = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-[min(100%,16rem)] sm:w-64 bg-neutral-900 text-neutral-200 flex flex-col border-r border-neutral-800 shrink-0 transform transition-transform duration-300 ease-out ${
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-[min(100%,16rem)] sm:w-64 bg-neutral-900 text-neutral-200 flex flex-col min-h-0 border-r border-neutral-800 shrink-0 transform transition-transform duration-300 ease-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >

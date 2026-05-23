@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Heart, ShoppingBag, Menu, X, User, Truck } from 'lucide-react';
+import { Search, Heart, ShoppingBag, Menu, X, User, Truck, ChevronDown } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../store/useAuthStore';
@@ -12,15 +12,36 @@ export const Navbar: React.FC = () => {
   const { user, logout } = useAuthStore();
   const { data: categories } = useCategories();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [shopExpanded, setShopExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
+
+  const closeMobileMenu = () => {
+    setIsMobileMenuOpen(false);
+    setShopExpanded(false);
+  };
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setShopExpanded(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isMobileMenuOpen]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       navigate(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery('');
+      closeMobileMenu();
     }
   };
 
@@ -48,16 +69,15 @@ export const Navbar: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-20 gap-2">
             
-            {/* Left: Brand Logo & Title */}
-            <Link to="/" className="flex items-center space-x-2 sm:space-x-3 group shrink-0 min-w-0">
+            <Link to="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0 max-w-[55%] sm:max-w-none" onClick={closeMobileMenu}>
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-[#8b1a2a] to-[#d4af37] flex items-center justify-center shadow-inner shrink-0">
-                <span className="font-serif text-white font-bold text-sm sm:text-base tracking-tighter">ST</span>
+                <span className="font-display text-white font-extrabold text-sm sm:text-base">ST</span>
               </div>
               <div className="flex flex-col text-left min-w-0">
-                <span className="font-display font-extrabold text-base sm:text-lg md:text-xl tracking-tight text-[#8b1a2a] group-hover:text-brand-gold transition-colors duration-300 truncate">
+                <span className="font-display font-extrabold text-sm sm:text-lg md:text-xl tracking-tight text-[#8b1a2a] truncate uppercase">
                   Superior Trends
                 </span>
-                <span className="hidden sm:block text-[8px] sm:text-[9px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] text-[#d4af37] truncate">
+                <span className="hidden sm:block text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.15em] text-[#d4af37] truncate">
                   Al Alisha Collection
                 </span>
               </div>
@@ -159,8 +179,7 @@ export const Navbar: React.FC = () => {
             </nav>
 
             {/* Right: Actions (Search, User Account, Wishlist, Cart) */}
-            <div className="flex items-center space-x-1 sm:space-x-3">
-              
+            <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
               {/* Search Box - Built-in Alignment */}
               <form onSubmit={handleSearchSubmit} className="hidden lg:flex items-center relative mr-1">
                 <input
@@ -175,18 +194,15 @@ export const Navbar: React.FC = () => {
                 </button>
               </form>
 
-              {/* Mobile Search Button */}
-              <button 
-                onClick={() => navigate('/shop')}
-                className="lg:hidden text-brand-charcoal hover:text-[#8b1a2a] p-2 transition-colors"
-                aria-label="Search Catalog"
-              >
-                <Search size={18} />
-              </button>
-
-              {/* User Account */}
+              {/* User Account — desktop / tablet */}
               {user ? (
-                <div className="hidden sm:flex items-center gap-2">
+                <div className="hidden md:flex items-center gap-2">
+                  <Link
+                    to="/orders"
+                    className="text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/70 hover:text-[#8b1a2a] px-2"
+                  >
+                    Orders
+                  </Link>
                   {user.role === 'ADMIN' && (
                     <Link
                       to="/admin"
@@ -203,12 +219,11 @@ export const Navbar: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <Link to="/auth" className="text-brand-charcoal hover:text-[#8b1a2a] p-2 transition-colors" aria-label="Account">
+                <Link to="/auth" className="hidden md:flex text-brand-charcoal hover:text-[#8b1a2a] p-2 transition-colors" aria-label="Account">
                   <User size={18} />
                 </Link>
               )}
 
-              {/* Wishlist Indicator */}
               <Link to="/wishlist" className="text-brand-charcoal hover:text-[#8b1a2a] p-2 relative transition-colors" aria-label="Wishlist">
                 <Heart size={18} className={wishlist.length > 0 ? 'fill-[#8b1a2a] text-[#8b1a2a]' : ''} />
                 {wishlist.length > 0 && (
@@ -232,125 +247,209 @@ export const Navbar: React.FC = () => {
                 )}
               </button>
 
-              {/* Mobile Burger Menu Button */}
               <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden text-[#8b1a2a] hover:text-[#8b1a2a]/80 p-2 transition-colors"
-                aria-label="Toggle Navigation Drawer"
+                type="button"
+                onClick={() => setIsMobileMenuOpen(true)}
+                className="md:hidden text-[#8b1a2a] p-2 transition-colors"
+                aria-label="Open menu"
               >
-                {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+                <Menu size={22} />
               </button>
-
             </div>
           </div>
         </div>
+      </header>
 
-        {/* Mobile Navigation Drawer */}
-        <AnimatePresence>
-          {isMobileMenuOpen && (
+      {/* Mobile menu — full-screen overlay (does not push page content) */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <>
+            <motion.button
+              type="button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeMobileMenu}
+              className="fixed inset-0 z-[60] bg-brand-charcoal/50 backdrop-blur-sm md:hidden"
+              aria-label="Close menu"
+            />
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden border-t border-gray-100 bg-white shadow-inner"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              className="fixed top-0 right-0 bottom-0 z-[61] w-[min(100%,20rem)] sm:w-80 bg-white shadow-2xl flex flex-col md:hidden font-display"
             >
-              <div className="px-4 pt-2 pb-6 space-y-2">
-                {/* Search in Drawer */}
-                <form onSubmit={handleSearchSubmit} className="relative py-2 flex items-center">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 shrink-0">
+                <span className="font-display font-extrabold text-sm uppercase text-[#8b1a2a] tracking-wide">
+                  Menu
+                </span>
+                <button
+                  type="button"
+                  onClick={closeMobileMenu}
+                  className="p-2 text-brand-charcoal hover:text-[#8b1a2a] rounded-full"
+                  aria-label="Close menu"
+                >
+                  <X size={22} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSearchSubmit} className="px-4 py-3 border-b border-gray-50 shrink-0">
+                <div className="relative">
                   <input
-                    type="text"
+                    type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search Products..."
-                    className="w-full bg-gray-50 border border-gray-200 rounded-full pl-4 pr-10 py-2 text-xs text-brand-charcoal focus:outline-none focus:border-[#8b1a2a] focus:bg-white transition-all"
+                    placeholder="Search products..."
+                    className="w-full bg-gray-50 border border-gray-200 rounded-full pl-4 pr-10 py-2.5 text-sm text-brand-charcoal focus:outline-none focus:border-[#8b1a2a]"
                   />
-                  <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#8b1a2a]">
-                    <Search size={14} />
+                  <button
+                    type="submit"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#8b1a2a]"
+                    aria-label="Search"
+                  >
+                    <Search size={16} />
                   </button>
-                </form>
+                </div>
+              </form>
 
+              <nav className="flex-1 overflow-y-auto overscroll-contain px-4 py-2">
                 {navLinks.map((link) => {
                   if (link.name === 'Shop') {
+                    const shopActive = location.pathname.startsWith('/shop');
                     return (
-                      <div key={link.name} className="border-b border-gray-50 pb-2">
-                        <Link
-                          to={link.path}
-                          onClick={() => setIsMobileMenuOpen(false)}
-                          className="block text-sm font-bold tracking-wider uppercase text-brand-charcoal hover:text-[#8b1a2a] py-2.5 transition-colors"
+                      <div key={link.name} className="border-b border-gray-50">
+                        <button
+                          type="button"
+                          onClick={() => setShopExpanded((o) => !o)}
+                          className={`w-full flex items-center justify-between py-3.5 text-sm font-extrabold uppercase tracking-wider ${
+                            shopActive ? 'text-[#8b1a2a]' : 'text-brand-charcoal'
+                          }`}
                         >
-                          {link.name}
-                        </Link>
-                        <div className="pl-4 space-y-3 flex flex-col border-l border-neutral-100 ml-1 max-h-[50vh] overflow-y-auto">
-                          <Link
-                            to="/shop"
-                            onClick={() => setIsMobileMenuOpen(false)}
-                            className="text-xs uppercase font-bold text-[#8b1a2a] transition-colors"
-                          >
-                            All Garments
-                          </Link>
-                          {categories?.map((cat) => (
-                            <div key={cat.id} className="space-y-1">
-                              <Link
-                                to={`/shop?category=${cat.slug}`}
-                                onClick={() => setIsMobileMenuOpen(false)}
-                                className="text-xs uppercase font-bold text-brand-charcoal hover:text-[#8b1a2a] transition-colors block"
-                              >
-                                {cat.name}
-                              </Link>
-                              {cat.children?.map((child) => (
+                          <span>Shop</span>
+                          <ChevronDown
+                            size={18}
+                            className={`transition-transform ${shopExpanded ? 'rotate-180 text-[#d4af37]' : ''}`}
+                          />
+                        </button>
+                        <AnimatePresence initial={false}>
+                          {shopExpanded && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              className="overflow-hidden pb-3"
+                            >
+                              <div className="pl-3 border-l-2 border-[#d4af37]/40 space-y-3">
                                 <Link
-                                  key={child.id}
-                                  to={`/shop?category=${child.slug}`}
-                                  onClick={() => setIsMobileMenuOpen(false)}
-                                  className="text-[11px] pl-2 text-brand-charcoal/60 hover:text-[#8b1a2a] transition-colors block"
+                                  to="/shop"
+                                  onClick={closeMobileMenu}
+                                  className="block text-xs font-bold uppercase text-[#8b1a2a] py-1"
                                 >
-                                  {child.name}
+                                  All Garments
                                 </Link>
-                              ))}
-                            </div>
-                          ))}
-                        </div>
+                                {categories?.map((cat) => (
+                                  <div key={cat.id}>
+                                    <Link
+                                      to={`/shop?category=${cat.slug}`}
+                                      onClick={closeMobileMenu}
+                                      className="block text-xs font-bold uppercase text-brand-charcoal py-1"
+                                    >
+                                      {cat.name}
+                                    </Link>
+                                    {cat.children && cat.children.length > 0 && (
+                                      <div className="mt-1 space-y-1 pl-2">
+                                        {cat.children.map((child) => (
+                                          <Link
+                                            key={child.id}
+                                            to={`/shop?category=${child.slug}`}
+                                            onClick={closeMobileMenu}
+                                            className="block text-xs text-brand-text-muted py-0.5"
+                                          >
+                                            {child.name}
+                                          </Link>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     );
                   }
+
+                  const active =
+                    location.pathname === link.path ||
+                    (link.path !== '/' && location.pathname.startsWith(link.path));
                   return (
                     <Link
                       key={link.name}
                       to={link.path}
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="block text-sm font-bold tracking-wider uppercase text-brand-charcoal hover:text-[#8b1a2a] py-2.5 transition-colors border-b border-gray-50"
+                      onClick={closeMobileMenu}
+                      className={`block py-3.5 text-sm font-extrabold uppercase tracking-wider border-b border-gray-50 transition-colors ${
+                        active ? 'text-[#8b1a2a]' : 'text-brand-charcoal hover:text-[#8b1a2a]'
+                      }`}
                     >
                       {link.name}
                     </Link>
                   );
                 })}
-                {user && (
-                  <div className="sm:hidden pt-3 border-t border-gray-100 space-y-2">
+              </nav>
+
+              <div className="shrink-0 px-4 py-4 border-t border-gray-100 space-y-2 bg-[#faf8f5]">
+                {user ? (
+                  <>
+                    <Link
+                      to="/orders"
+                      onClick={closeMobileMenu}
+                      className="block text-xs font-bold uppercase text-brand-charcoal py-2"
+                    >
+                      My Orders
+                    </Link>
                     {user.role === 'ADMIN' && (
                       <Link
                         to="/admin"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className="block text-xs font-bold uppercase text-[#8b1a2a] py-2"
+                        onClick={closeMobileMenu}
+                        className="block text-center text-xs font-bold uppercase text-[#8b1a2a] py-2.5 border border-[#8b1a2a]/30 rounded-lg"
                       >
                         Admin Panel
                       </Link>
                     )}
                     <button
+                      type="button"
                       onClick={() => {
                         logout();
-                        setIsMobileMenuOpen(false);
+                        closeMobileMenu();
                       }}
-                      className="block text-xs font-bold uppercase text-red-600 py-2 text-left w-full"
+                      className="block w-full text-center text-xs font-bold uppercase text-red-600 py-2.5"
                     >
                       Logout
                     </button>
-                  </div>
+                  </>
+                ) : (
+                  <Link
+                    to="/auth"
+                    onClick={closeMobileMenu}
+                    className="flex items-center justify-center gap-2 text-xs font-bold uppercase text-brand-charcoal py-2.5"
+                  >
+                    <User size={16} /> Sign In
+                  </Link>
                 )}
+                <Link
+                  to="/shop"
+                  onClick={closeMobileMenu}
+                  className="block w-full text-center bg-[#8b1a2a] text-white text-xs font-bold uppercase tracking-widest py-3 rounded-full hover:bg-[#6b1420]"
+                >
+                  Shop Now
+                </Link>
               </div>
             </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
+          </>
+        )}
+      </AnimatePresence>
     </>
   );
 };

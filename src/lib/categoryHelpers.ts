@@ -10,7 +10,7 @@ export function slugifyCategory(name: string): string {
     .replace(/-+/g, '-');
 }
 
-/** Root categories only (Women, Men, Accessories) */
+/** Top-level categories (no parent) — e.g. Men, Women you created */
 export function getRootCategories(categories: DBCategory[] | undefined): DBCategory[] {
   if (!categories) return [];
   return categories.filter((c) => !c.parentId);
@@ -26,7 +26,7 @@ export async function resolveSubCategoryId(
 ): Promise<string> {
   const trimmed = subCategoryName.trim();
   if (!parentCategoryId) {
-    throw new Error('Please select a category (Women, Men, or Accessories).');
+    throw new Error('Please select a main category (e.g. Men, Women).');
   }
   if (!trimmed) {
     throw new Error('Please enter a subcategory name (e.g. Jeans, Tops, Dresses).');

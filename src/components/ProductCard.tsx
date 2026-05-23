@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import type { Product } from '../data/products';
 import { useShop } from '../context/ShopContext';
 import { ImagePlaceholder } from './ImagePlaceholder';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
 
 interface ProductCardProps {
   product: Product;
@@ -15,6 +15,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [showMobileSizes, setShowMobileSizes] = useState(false);
   const [addedSize, setAddedSize] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: '80px' });
 
   const sizes = product.sizes?.length > 0 ? product.sizes : ['S', 'M', 'L'];
   const isFavorite = isInWishlist(product.id);
@@ -32,9 +34,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
+      ref={ref}
+      initial={{ opacity: 0, y: 12 }}
+      animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+      transition={{ duration: 0.35 }}
       className="group relative flex flex-col font-display bg-white p-3 border border-brand-border/25 rounded-2xl hover:shadow-lg transition-all duration-300"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -77,6 +80,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             aspectRatio="aspect-[3/4]"
             src={product.images?.[0]}
             alt={product.name}
+            imageWidth={400}
+            loading="lazy"
             label="Superior Trends"
             subLabel={product.name}
           />

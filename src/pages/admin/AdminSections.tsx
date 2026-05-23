@@ -14,7 +14,7 @@ export const SECTION_LAYOUT_TYPES = [
 export const AdminSections: React.FC = () => {
   const queryClient = useQueryClient();
   const { data: sections, isLoading: isLoadingSections } = useAdminSections();
-  const { data: allProducts, isLoading: isLoadingProducts } = useProducts();
+  const { data: allProducts, isLoading: isLoadingProducts } = useProducts({ admin: true });
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<any | null>(null);

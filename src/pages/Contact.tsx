@@ -1,24 +1,41 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Clock, Send } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, Send, Loader2 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { PageShell } from '../components/PageShell';
+import { useSubmitContact } from '../hooks/useContact';
+import { useToast } from '../hooks/useToast';
 
 export const Contact: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-  const [sent, setSent] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const submitContact = useSubmitContact();
+  const { showToast } = useToast();
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
-    setSent(true);
-    setName('');
-    setEmail('');
-    setSubject('');
-    setMessage('');
-    setTimeout(() => setSent(false), 5000);
+
+    try {
+      const res = await submitContact.mutateAsync({
+        name: name.trim(),
+        email: email.trim(),
+        subject: subject.trim() || undefined,
+        message: message.trim(),
+      });
+      showToast(res.message || 'Message sent successfully!', 'success');
+      setName('');
+      setEmail('');
+      setSubject('');
+      setMessage('');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Could not send message. Please try again.';
+      showToast(msg, 'error');
+    }
   };
 
   return (
@@ -29,9 +46,8 @@ export const Contact: React.FC = () => {
         subtitle="Questions about orders, sizing, or wholesale? We are here to help."
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Contact info */}
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
           {[
             { icon: Mail, label: 'Email', value: 'support@superiortrends.com' },
             { icon: Phone, label: 'Phone', value: '+91 98765 43210' },
@@ -45,28 +61,21 @@ export const Contact: React.FC = () => {
               <div className="w-10 h-10 shrink-0 rounded-xl bg-[#8b1a2a]/10 text-[#8b1a2a] flex items-center justify-center">
                 <Icon size={18} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">{label}</p>
-                <p className="text-sm text-brand-charcoal mt-0.5">{value}</p>
+                <p className="text-sm text-brand-charcoal mt-0.5 break-words">{value}</p>
               </div>
             </div>
           ))}
         </div>
 
-        {/* Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-2 bg-white border border-brand-border/25 rounded-2xl p-6 md:p-8 space-y-5"
+          className="lg:col-span-2 bg-white border border-brand-border/25 rounded-2xl p-5 sm:p-6 md:p-8 space-y-5"
         >
-          <h2 className="font-display text-lg font-extrabold uppercase tracking-tight text-brand-charcoal">
+          <h2 className="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-brand-charcoal">
             Send a Message
           </h2>
-
-          {sent && (
-            <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3">
-              Thank you! We will get back to you within 1–2 business days.
-            </p>
-          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
@@ -111,17 +120,26 @@ export const Contact: React.FC = () => {
               rows={5}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="w-full px-4 py-2.5 text-sm rounded-lg border border-neutral-200 focus:outline-none focus:border-[#8b1a2a] resize-y"
+              className="w-full px-4 py-2.5 text-sm rounded-lg border border-neutral-200 focus:outline-none focus:border-[#8b1a2a] resize-y min-h-[120px]"
               placeholder="How can we help?"
             />
           </div>
 
           <button
             type="submit"
-            className="inline-flex items-center gap-2 bg-[#8b1a2a] text-white px-7 py-3 text-[10px] font-bold uppercase tracking-widest rounded-full hover:bg-[#6b1420] transition-colors"
+            disabled={submitContact.isPending}
+            className="inline-flex items-center gap-2 bg-[#8b1a2a] text-white px-7 py-3 text-[10px] font-bold uppercase tracking-widest rounded-full hover:bg-[#6b1420] transition-colors disabled:opacity-60"
           >
-            <Send size={14} />
-            Send Message
+            {submitContact.isPending ? (
+              <>
+                <Loader2 size={14} className="animate-spin" /> Sending…
+              </>
+            ) : (
+              <>
+                <Send size={14} />
+                Send Message
+              </>
+            )}
           </button>
         </form>
       </div>

@@ -1,15 +1,18 @@
 import { create } from 'zustand';
 import { api } from '../lib/api';
 import type { Product } from '../data/products';
+import { mapDbProduct, type DbProductRaw } from '../hooks/useProducts';
 import { useAuthStore } from './useAuthStore';
 
 export interface CartItem {
-  id?: string; // Database CartItem UUID (if sync'd)
+  id?: string;
   product: Product;
   quantity: number;
   selectedSize: string;
   selectedColor: { name: string; hex: string };
 }
+
+export type AddToCartMode = 'add' | 'set';
 
 interface CartState {
   cart: CartItem[];
@@ -18,7 +21,13 @@ interface CartState {
   setIsCartOpen: (open: boolean) => void;
   initializeSession: () => void;
   fetchCart: () => Promise<void>;
-  addToCart: (product: Product, quantity: number, size: string, color: { name: string; hex: string }) => Promise<void>;
+  addToCart: (
+    product: Product,
+    quantity: number,
+    size: string,
+    color: { name: string; hex: string },
+    options?: { mode?: AddToCartMode },
+  ) => Promise<void>;
   removeFromCart: (productId: string, size: string, colorName: string, cartItemId?: string) => Promise<void>;
   updateCartQuantity: (productId: string, size: string, colorName: string, quantity: number, cartItemId?: string) => Promise<void>;
   clearCart: () => Promise<void>;
@@ -27,7 +36,17 @@ interface CartState {
   getCartCount: () => number;
 }
 
-// Generate secure simple UUID-like string for guest sessions
+type ApiCartItem = {
+  id: string;
+  quantity: number;
+  product: DbProductRaw;
+  variant?: { attributesJson?: { size?: string; color?: string; colorHex?: string } };
+};
+
+type ApiCart = {
+  items?: ApiCartItem[];
+};
+
 const getOrGenerateSessionId = () => {
   let id = localStorage.getItem('aura_session_id');
   if (!id) {
@@ -36,6 +55,43 @@ const getOrGenerateSessionId = () => {
   }
   return id;
 };
+
+const mapApiCartItems = (items: ApiCartItem[]): CartItem[] =>
+  items.map((item) => {
+    const mappedProduct = mapDbProduct(item.product);
+    let size = 'M';
+    let color = { name: 'Default', hex: '#000000' };
+    if (item.variant?.attributesJson) {
+      const attrs = item.variant.attributesJson;
+      if (attrs.size) size = attrs.size;
+      if (attrs.color) color = { name: attrs.color, hex: attrs.colorHex || '#000000' };
+    }
+    return {
+      id: item.id,
+      product: mappedProduct,
+      quantity: item.quantity,
+      selectedSize: size,
+      selectedColor: color,
+    };
+  });
+
+const applyCartItems = (items: CartItem[]) => {
+  localStorage.setItem('aura_cart', JSON.stringify(items));
+  return items;
+};
+
+const findLineIndex = (
+  cart: CartItem[],
+  productId: string,
+  size: string,
+  colorName: string,
+) =>
+  cart.findIndex(
+    (item) =>
+      item.product.id === productId &&
+      item.selectedSize === size &&
+      item.selectedColor.name === colorName,
+  );
 
 export const useCartStore = create<CartState>((set, get) => ({
   cart: (() => {
@@ -67,126 +123,107 @@ export const useCartStore = create<CartState>((set, get) => ({
   fetchCart: async () => {
     const isAuthenticated = useAuthStore.getState().isAuthenticated;
     const sId = get().sessionId || getOrGenerateSessionId();
-    
-    if (isAuthenticated) {
-      try {
-        const { data } = await api.get(`/cart?sessionId=${sId}`);
-        const apiCart = data.data?.cart;
-        if (apiCart && apiCart.items) {
-          const mappedItems: CartItem[] = apiCart.items.map((item: any) => {
-            // Map backend product representation back to our UI structure
-            const dbProduct = item.product;
-            const mappedProduct: Product = {
-              id: dbProduct.id,
-              name: dbProduct.name,
-              price: Number(dbProduct.salePrice || dbProduct.mrp),
-              category: (dbProduct.category?.name?.toLowerCase() || 'women') as any,
-              images: dbProduct.images?.map((img: any) => img.imageUrl) || [],
-              sizes: dbProduct.sizes || ['S', 'M', 'L'],
-              colors: dbProduct.colors || [{ name: 'Default', hex: '#000000' }],
-              description: dbProduct.shortDescription || dbProduct.name,
-              details: [dbProduct.longDescription || ''],
-              rating: 5.0,
-              reviews: 0
-            };
 
-            // Map variant info if available
-            let size = 'M';
-            let color = { name: 'Default', hex: '#000000' };
-            if (item.variant?.attributesJson) {
-              const attrs = item.variant.attributesJson;
-              if (attrs.size) size = attrs.size;
-              if (attrs.color) color = { name: attrs.color, hex: attrs.colorHex || '#000000' };
-            }
+    if (!isAuthenticated) return;
 
-            return {
-              id: item.id,
-              product: mappedProduct,
-              quantity: item.quantity,
-              selectedSize: size,
-              selectedColor: color,
-            };
-          });
-          set({ cart: mappedItems });
-          localStorage.setItem('aura_cart', JSON.stringify(mappedItems));
-        }
-      } catch (err) {
-        console.error('Error fetching cart from API:', err);
+    try {
+      const { data } = await api.get(`/cart?sessionId=${sId}`);
+      const apiCart = data.data?.cart as ApiCart | undefined;
+      if (apiCart?.items) {
+        const mappedItems = mapApiCartItems(apiCart.items);
+        set({ cart: mappedItems });
+        applyCartItems(mappedItems);
+      } else {
+        set({ cart: [] });
+        localStorage.removeItem('aura_cart');
       }
+    } catch (err) {
+      console.error('Error fetching cart from API:', err);
     }
   },
 
-  addToCart: async (product, quantity, size, color) => {
+  addToCart: async (product, quantity, size, color, options) => {
     const isAuthenticated = useAuthStore.getState().isAuthenticated;
     const sId = get().sessionId || getOrGenerateSessionId();
+    const mode = options?.mode ?? 'add';
+    const qty = Math.max(1, Number(quantity) || 1);
 
-    // Optimistic UI state update
-    const currentCart = [...get().cart];
-    const existingIndex = currentCart.findIndex(
-      (item) =>
-        item.product.id === product.id &&
-        item.selectedSize === size &&
-        item.selectedColor.name === color.name
-    );
-
-    if (existingIndex > -1) {
-      currentCart[existingIndex].quantity += quantity;
-    } else {
-      currentCart.push({ product, quantity, selectedSize: size, selectedColor: color });
-    }
-    
-    set({ cart: currentCart, isCartOpen: true });
-    localStorage.setItem('aura_cart', JSON.stringify(currentCart));
-
-    // Server-side sync
     if (isAuthenticated) {
       try {
-        await api.post('/cart/add', {
+        const { data } = await api.post('/cart/add', {
           sessionId: sId,
           productId: product.id,
-          quantity,
-          // If you have a variant mapping, you can pass variantId here.
-          // For simplicity, we can pass attributes directly if backend supports it or query it.
+          quantity: qty,
+          mode,
         });
-        await get().fetchCart();
+        const apiCart = data.data?.cart as ApiCart | undefined;
+        if (apiCart?.items) {
+          const mappedItems = mapApiCartItems(apiCart.items);
+          set({ cart: mappedItems, isCartOpen: true });
+          applyCartItems(mappedItems);
+        }
       } catch (err) {
         console.error('Failed to add to database cart:', err);
       }
+      return;
     }
+
+    const currentCart = [...get().cart];
+    const existingIndex = findLineIndex(currentCart, product.id, size, color.name);
+
+    if (existingIndex > -1) {
+      currentCart[existingIndex].quantity =
+        mode === 'set' ? qty : currentCart[existingIndex].quantity + qty;
+    } else {
+      currentCart.push({ product, quantity: qty, selectedSize: size, selectedColor: color });
+    }
+
+    set({ cart: currentCart, isCartOpen: true });
+    applyCartItems(currentCart);
   },
 
   removeFromCart: async (productId, size, colorName, cartItemId) => {
     const isAuthenticated = useAuthStore.getState().isAuthenticated;
-    
+
+    if (isAuthenticated) {
+      try {
+        const idToDelete =
+          cartItemId ||
+          get().cart.find(
+            (item) =>
+              item.product.id === productId &&
+              item.selectedSize === size &&
+              item.selectedColor.name === colorName,
+          )?.id;
+
+        if (idToDelete) {
+          const { data } = await api.post('/cart/remove', { cartItemId: idToDelete });
+          const apiCart = data.data?.cart as ApiCart | undefined;
+          if (apiCart?.items) {
+            const mappedItems = mapApiCartItems(apiCart.items);
+            set({ cart: mappedItems });
+            applyCartItems(mappedItems);
+          } else {
+            set({ cart: [] });
+            localStorage.removeItem('aura_cart');
+          }
+        }
+      } catch (err) {
+        console.error('Failed to remove from database cart:', err);
+      }
+      return;
+    }
+
     const updatedCart = get().cart.filter(
       (item) =>
         !(
           item.product.id === productId &&
           item.selectedSize === size &&
           item.selectedColor.name === colorName
-        )
+        ),
     );
     set({ cart: updatedCart });
-    localStorage.setItem('aura_cart', JSON.stringify(updatedCart));
-
-    if (isAuthenticated) {
-      try {
-        // If we don't have the cartItemId yet, find it in the current store items
-        const idToDelete = cartItemId || get().cart.find(
-          (item) =>
-            item.product.id === productId &&
-            item.selectedSize === size &&
-            item.selectedColor.name === colorName
-        )?.id;
-
-        if (idToDelete) {
-          await api.post('/cart/remove', { cartItemId: idToDelete });
-          await get().fetchCart();
-        }
-      } catch (err) {
-        console.error('Failed to remove from database cart:', err);
-      }
-    }
+    applyCartItems(updatedCart);
   },
 
   updateCartQuantity: async (productId, size, colorName, quantity, cartItemId) => {
@@ -197,33 +234,41 @@ export const useCartStore = create<CartState>((set, get) => ({
       return;
     }
 
+    if (isAuthenticated) {
+      try {
+        const idToUpdate =
+          cartItemId ||
+          get().cart.find(
+            (item) =>
+              item.product.id === productId &&
+              item.selectedSize === size &&
+              item.selectedColor.name === colorName,
+          )?.id;
+
+        if (idToUpdate) {
+          const { data } = await api.put('/cart/update', { cartItemId: idToUpdate, quantity });
+          const apiCart = data.data?.cart as ApiCart | undefined;
+          if (apiCart?.items) {
+            const mappedItems = mapApiCartItems(apiCart.items);
+            set({ cart: mappedItems });
+            applyCartItems(mappedItems);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to update database cart quantity:', err);
+      }
+      return;
+    }
+
     const updatedCart = get().cart.map((item) =>
       item.product.id === productId &&
       item.selectedSize === size &&
       item.selectedColor.name === colorName
         ? { ...item, quantity }
-        : item
+        : item,
     );
     set({ cart: updatedCart });
-    localStorage.setItem('aura_cart', JSON.stringify(updatedCart));
-
-    if (isAuthenticated) {
-      try {
-        const idToUpdate = cartItemId || get().cart.find(
-          (item) =>
-            item.product.id === productId &&
-            item.selectedSize === size &&
-            item.selectedColor.name === colorName
-        )?.id;
-
-        if (idToUpdate) {
-          await api.put('/cart/update', { cartItemId: idToUpdate, quantity });
-          await get().fetchCart();
-        }
-      } catch (err) {
-        console.error('Failed to update database cart quantity:', err);
-      }
-    }
+    applyCartItems(updatedCart);
   },
 
   clearCart: async () => {
@@ -244,24 +289,6 @@ export const useCartStore = create<CartState>((set, get) => ({
     const isAuthenticated = useAuthStore.getState().isAuthenticated;
     if (!isAuthenticated) return;
 
-    const localCart = get().cart;
-    if (localCart.length === 0) {
-      await get().fetchCart();
-      return;
-    }
-
-    try {
-      // Sync items to database sequentially
-      for (const item of localCart) {
-        await api.post('/cart/add', {
-          productId: item.product.id,
-          quantity: item.quantity,
-        });
-      }
-      // Fetch consolidated cart from database
-      await get().fetchCart();
-    } catch (err) {
-      console.error('Error syncing local cart with backend:', err);
-    }
+    await get().fetchCart();
   },
 }));

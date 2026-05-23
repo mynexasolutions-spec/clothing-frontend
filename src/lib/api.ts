@@ -1,4 +1,6 @@
 import axios from 'axios';
+import type { OrderRow } from './orderTypes';
+import { clearAuthToken, getAuthToken } from './authToken';
 
 // Base Axios instance matching backend configuration
 export const api = axios.create({
@@ -9,12 +11,19 @@ export const api = axios.create({
   },
 });
 
-// Optional response interceptor to handle unauthorized errors globally
+api.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Handle unauthorized session expiration if necessary
+    if (error.response?.status === 401) {
+      clearAuthToken();
     }
     return Promise.reject(error);
   }
@@ -133,5 +142,148 @@ export interface AdminStats {
 export const getAdminStats = async () => {
   const { data } = await api.get('/admin/stats');
   return data.data as { stats: AdminStats; recentProducts: any[] };
+};
+
+// ── REVIEWS API ───────────────────────────────────────────────────────────────
+export interface ProductReview {
+  id: string;
+  productId: string;
+  rating: number;
+  title?: string | null;
+  review?: string | null;
+  status?: string;
+  createdAt: string;
+  user?: {
+    id: string;
+    name: string;
+    avatar?: string | null;
+  };
+}
+
+export const getProductReviews = async (productId: string) => {
+  const { data } = await api.get(`/reviews/product/${productId}`);
+  return data.data.reviews as ProductReview[];
+};
+
+// ── ORDERS & PAYMENTS ─────────────────────────────────────────────────────────
+export interface CheckoutOrderPayload {
+  shippingAddress: Record<string, string>;
+  items: Array<{
+    productId: string;
+    productName: string;
+    sku?: string;
+    quantity: number;
+    price: number;
+    image?: string;
+  }>;
+  subtotal: number;
+  discount?: number;
+  shipping?: number;
+  tax?: number;
+  total: number;
+  paymentMethod?: string;
+  notes?: string;
+}
+
+export const createCheckoutOrder = async (payload: CheckoutOrderPayload) => {
+  const { data } = await api.post('/orders/checkout', payload);
+  return data.data.order as OrderRow;
+};
+
+export const getMyOrders = async () => {
+  const { data } = await api.get('/orders/my');
+  return data.data.orders as OrderRow[];
+};
+
+export const getOrderById = async (id: string) => {
+  const { data } = await api.get(`/orders/${id}`);
+  return data.data.order as OrderRow;
+};
+
+export const getAllOrdersAdmin = async () => {
+  const { data } = await api.get('/orders/admin/all');
+  return data.data.orders as OrderRow[];
+};
+
+export const updateOrderStatusAdmin = async (
+  id: string,
+  body: { orderStatus?: string; paymentStatus?: string }
+) => {
+  const { data } = await api.patch(`/orders/${id}/status`, body);
+  return data.data.order as OrderRow;
+};
+
+export const createRazorpayOrder = async (orderId: string) => {
+  const { data } = await api.post('/payment/create-order', { orderId });
+  return data.data as {
+    razorpayOrder: { id: string; amount: number; currency: string };
+    keyId: string;
+  };
+};
+
+// ── CONTACT API ───────────────────────────────────────────────────────────────
+export const submitContactForm = async (payload: {
+  name: string;
+  email: string;
+  subject?: string;
+  message: string;
+}) => {
+  const { data } = await api.post('/contact', payload);
+  return data;
+};
+
+export const getContactMessagesAdmin = async () => {
+  const { data } = await api.get('/contact/admin');
+  return data.data.messages;
+};
+
+export const updateContactMessageStatus = async (id: string, status: 'NEW' | 'READ') => {
+  const { data } = await api.patch(`/contact/${id}/status`, { status });
+  return data.data.message;
+};
+
+export const deleteContactMessageAdmin = async (id: string) => {
+  const { data } = await api.delete(`/contact/${id}`);
+  return data;
+};
+
+// ── BLOG API ──────────────────────────────────────────────────────────────────
+export const getPublishedBlogs = async () => {
+  const { data } = await api.get('/blogs');
+  return data.data.posts;
+};
+
+export const getBlogBySlug = async (slug: string) => {
+  const { data } = await api.get(`/blogs/slug/${slug}`);
+  return data.data.post;
+};
+
+export const getAllBlogsAdmin = async () => {
+  const { data } = await api.get('/blogs/manage/all');
+  return data.data.posts;
+};
+
+export const createBlogPost = async (payload: Record<string, unknown>) => {
+  const { data } = await api.post('/blogs', payload);
+  return data.data.post;
+};
+
+export const updateBlogPost = async (id: string, payload: Record<string, unknown>) => {
+  const { data } = await api.put(`/blogs/${id}`, payload);
+  return data.data.post;
+};
+
+export const deleteBlogPost = async (id: string) => {
+  const { data } = await api.delete(`/blogs/${id}`);
+  return data;
+};
+
+export const verifyRazorpayPayment = async (body: {
+  razorpayPaymentId: string;
+  razorpayOrderId: string;
+  razorpaySignature: string;
+}) => {
+  const { data } = await api.post('/payment/verify', body);
+  return data.data as { order: OrderRow | null };
 };
 
