@@ -156,7 +156,7 @@ export const Checkout: React.FC = () => {
       openRazorpayCheckout({
         key: keyId,
         amount: razorpayOrder.amount,
-        currency: razorpayOrder.currency || 'INR',
+        currency: razorpayOrder.currency || 'OMR',
         name: 'Superior Trends',
         description: `Order ${order.orderNumber}`,
         order_id: razorpayOrder.id,

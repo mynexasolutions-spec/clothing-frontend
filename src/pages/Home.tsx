@@ -14,7 +14,7 @@ import {
   Lock,
   Diamond,
 } from "lucide-react";
-import { motion, useInView, AnimatePresence } from "framer-motion";
+import { motion, useInView, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { ImagePlaceholder } from "../components/ImagePlaceholder";
 import { useShop } from "../context/ShopContext";
 import {
@@ -135,10 +135,10 @@ function CarouselProductCard({
   const isWishlisted = wishlist.includes(product.id);
   const categoryLabel = getCategoryLabel(product.category);
   const subCategory = product.name.split(" ").slice(0, 2).join(" ");
-  const priceInr = Number(product.price).toLocaleString("en-IN");
-  const mrpInr = Number(
+  const priceOMR = Number(product.price).toLocaleString("en-OM");
+  const mrpOMR = Number(
     product.mrp || Math.round(product.price * 1.2),
-  ).toLocaleString("en-IN");
+  ).toLocaleString("en-OM");
 
   const isCarousel = variant === "carousel";
 
@@ -199,10 +199,10 @@ function CarouselProductCard({
         </h4>
         <div className="flex items-center gap-2">
           <span className="text-base font-black text-[#8b1a2a]">
-            ₹{priceInr}
+            ﷼{priceOMR}
           </span>
           <span className="text-[11px] text-brand-text-muted line-through">
-            ₹{mrpInr}
+            ﷼{mrpOMR}
           </span>
         </div>
         <button
@@ -720,6 +720,16 @@ export const Home: React.FC = () => {
     isError: sectionsError,
   } = useSections();
 
+  const heroRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+
+  const yBg = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
+  const yText = useTransform(scrollYProgress, [0, 1], ["0%", "15%"]);
+  const opacityText = useTransform(scrollYProgress, [0, 1], [1, 0]);
+
   /* ── Interactive Brand Story State ── */
   const [activeStoryTab, setActiveStoryTab] = useState(0);
   const [isHoveredStory, setIsHoveredStory] = useState(false);
@@ -800,48 +810,54 @@ export const Home: React.FC = () => {
     <div className="pb-20 bg-brand-cream text-brand-charcoal overflow-x-hidden">
       {/* ── 1. HERO ───────────────────────────────────────────── */}
       <Section className="px-4 sm:px-6 lg:px-8 pt-6 mb-16">
-        <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-brand-charcoal text-white min-h-[48vh] sm:min-h-[52vh] md:min-h-[62vh] flex flex-col justify-center px-5 sm:px-8 md:px-16 py-10 sm:py-14 shadow-md">
-          <div
+        <div ref={heroRef} className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-brand-charcoal text-white min-h-[48vh] sm:min-h-[52vh] md:min-h-[62vh] flex flex-col justify-center px-5 sm:px-8 md:px-16 py-10 sm:py-14 shadow-md">
+          <motion.div
             className="absolute inset-0 bg-cover bg-center"
             style={{
               backgroundImage: `url('https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=2070&auto=format&fit=crop')`,
               filter: "brightness(0.30)",
+              y: yBg,
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent pointer-events-none" />
 
           <motion.div
-            className="relative z-10 max-w-xl space-y-6"
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: EASE }}
+            style={{ y: yText, opacity: opacityText }}
+            className="relative z-10 max-w-xl"
           >
-            <span className="text-[10px] tracking-[0.38em] uppercase font-bold text-[#d4af37] bg-white/10 px-3 py-1 rounded-full inline-block">
-              ✦ Welcoming the New Season
-            </span>
-            <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight uppercase">
-              Discover Your <br />
-              <span className="text-[#d4af37]">Signature Style</span>
-            </h1>
-            <p className="text-xs md:text-sm text-white/80 leading-relaxed font-light max-w-md">
-              Weaving traditional artisan craftsmanship with contemporary
-              silhouettes. Explore custom designs crafted for effortless
-              sophistication.
-            </p>
-            <div className="flex flex-wrap gap-4 pt-2">
-              <button
-                onClick={() => navigate("/shop")}
-                className="bg-white text-brand-charcoal hover:bg-[#8b1a2a] hover:text-white px-7 py-3 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-300 shadow-md"
-              >
-                Shop Now
-              </button>
-              <button
-                onClick={() => navigate("/shop")}
-                className="border border-white/40 text-white hover:border-white hover:bg-white/10 px-7 py-3 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-300"
-              >
-                View Collections
-              </button>
-            </div>
+            <motion.div
+              className="space-y-6"
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, ease: EASE }}
+            >
+              <span className="text-[10px] tracking-[0.38em] uppercase font-bold text-[#d4af37] bg-white/10 px-3 py-1 rounded-full inline-block">
+                ✦ Welcoming the New Season
+              </span>
+              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight uppercase">
+                Discover Your <br />
+                <span className="text-[#d4af37]">Signature Style</span>
+              </h1>
+              <p className="text-xs md:text-sm text-white/80 leading-relaxed font-light max-w-md">
+                Weaving traditional artisan craftsmanship with contemporary
+                silhouettes. Explore custom designs crafted for effortless
+                sophistication.
+              </p>
+              <div className="flex flex-wrap gap-4 pt-2">
+                <button
+                  onClick={() => navigate("/shop")}
+                  className="bg-white text-brand-charcoal hover:bg-[#8b1a2a] hover:text-white px-7 py-3 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-300 shadow-md"
+                >
+                  Shop Now
+                </button>
+                <button
+                  onClick={() => navigate("/shop")}
+                  className="border border-white/40 text-white hover:border-white hover:bg-white/10 px-7 py-3 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-300"
+                >
+                  View Collections
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
         </div>
       </Section>
@@ -1139,7 +1155,7 @@ export const Home: React.FC = () => {
                   <Truck className="w-6 h-6 sm:w-9 sm:h-9" strokeWidth={1.25} />
                 ),
                 title: "Free Shipping",
-                desc: "On all orders above ₹999. Pan-India delivery.",
+                desc: "On all orders above ﷼999. Pan-India delivery.",
               },
               {
                 icon: (

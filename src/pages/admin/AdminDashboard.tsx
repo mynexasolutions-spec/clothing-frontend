@@ -5,7 +5,7 @@ import {
   FolderTree,
   LayoutGrid,
   Package,
-  IndianRupee,
+  Banknote,
   TrendingUp,
   Plus,
   ArrowRight,
@@ -65,7 +65,7 @@ export const AdminDashboard: React.FC = () => {
           Dashboard
         </h1>
         <p className="text-xs text-neutral-500 mt-1 font-medium">
-          {new Date().toLocaleDateString("en-IN", {
+          {new Date().toLocaleDateString("en-OM", {
             weekday: "long",
             day: "numeric",
             month: "long",
@@ -140,14 +140,14 @@ export const AdminDashboard: React.FC = () => {
           <>
             <StatCard
               label="Total Stock Units"
-              value={(stats?.totalStock ?? 0).toLocaleString("en-IN")}
+              value={(stats?.totalStock ?? 0).toLocaleString("en-OM")}
               icon={<TrendingUp size={20} strokeWidth={2.5} />}
               iconClassName="bg-blue-500/10 text-blue-600 border-blue-500/10"
             />
             <StatCard
               label="Total Revenue"
               value={formatINR(stats?.totalRevenue ?? 0)}
-              icon={<IndianRupee size={20} strokeWidth={2.5} />}
+              icon={<Banknote size={20} strokeWidth={2.5} />}
               trend={`${stats?.paidOrders ?? 0} paid orders`}
             />
             <StatCard

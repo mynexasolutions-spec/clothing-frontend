@@ -130,7 +130,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         
         {/* Pricing & Rating Summary */}
         <div className="mt-3 flex justify-between items-center border-t border-brand-border/30 pt-2">
-          <span className="text-base font-black text-[#8b1a2a]">₹{Number(product.price).toLocaleString('en-IN')}</span>
+          <span className="text-base font-black text-[#8b1a2a]">﷼{Number(product.price).toLocaleString('en-OM')}</span>
           <span className="text-[10px] text-brand-text-muted font-medium">
             ★ {product.rating} <span className="text-[8px]">({product.reviews})</span>
           </span>

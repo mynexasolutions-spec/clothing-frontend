@@ -208,11 +208,11 @@ function ShopFiltersPanel({
             className="w-full accent-[#8b1a2a] bg-brand-charcoal/10"
           />
           <div className="flex justify-between text-xs text-brand-text-muted font-medium">
-            <span>₹100</span>
+            <span>﷼100</span>
             <span className="text-[#8b1a2a] font-bold">
-              ₹{(priceRange > maxPrice ? maxPrice : priceRange).toLocaleString('en-IN')}
+              ﷼{(priceRange > maxPrice ? maxPrice : priceRange).toLocaleString('en-OM')}
             </span>
-            <span>₹{maxPrice.toLocaleString('en-IN')}</span>
+            <span>﷼{maxPrice.toLocaleString('en-OM')}</span>
           </div>
         </div>
       </div>

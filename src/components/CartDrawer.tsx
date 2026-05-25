@@ -137,7 +137,7 @@ export const CartDrawer: React.FC = () => {
                               {item.product.name}
                             </h4>
                             <span className="text-sm text-[#8b1a2a] font-black shrink-0">
-                              ₹{Number(item.product.price).toLocaleString('en-IN')}
+                              ﷼{Number(item.product.price).toLocaleString('en-OM')}
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-brand-text-muted">
@@ -241,13 +241,13 @@ export const CartDrawer: React.FC = () => {
                   <div className="flex justify-between">
                     <span>Subtotal</span>
                     <span className="text-brand-charcoal font-semibold">
-                      ₹{Number(cartTotal).toLocaleString('en-IN')}
+                      ﷼{Number(cartTotal).toLocaleString('en-OM')}
                     </span>
                   </div>
                   {discount > 0 && (
                     <div className="flex justify-between text-emerald-600">
                       <span>Discount ({discount * 100}%)</span>
-                      <span>-₹{Number(finalDiscount).toLocaleString('en-IN')}</span>
+                      <span>-﷼{Number(finalDiscount).toLocaleString('en-OM')}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
@@ -257,7 +257,7 @@ export const CartDrawer: React.FC = () => {
                   <div className="border-t border-brand-border/40 pt-3 flex justify-between">
                     <span className="font-display font-extrabold text-brand-charcoal uppercase">Total</span>
                     <span className="font-display text-lg font-black text-[#8b1a2a]">
-                      ₹{Number(grandTotal).toLocaleString('en-IN')}
+                      ﷼{Number(grandTotal).toLocaleString('en-OM')}
                     </span>
                   </div>
                 </div>

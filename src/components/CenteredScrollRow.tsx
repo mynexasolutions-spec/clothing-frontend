@@ -29,10 +29,10 @@ export const CenteredScrollRow: React.FC<CenteredScrollRowProps> = ({
       className={`overflow-x-auto pb-4 snap-x snap-mandatory [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden ${className}`}
       style={{ scrollbarWidth: 'none' }}
     >
-      <div className="flex justify-center min-w-full">
+      <div className="flex justify-start sm:justify-center min-w-full">
         <div
           ref={innerRef}
-          className={`flex ${gapClass} py-1 px-4 sm:px-6 mx-auto w-max max-w-full justify-center snap-x snap-mandatory`}
+          className={`flex ${gapClass} py-1 px-4 sm:px-6 snap-x snap-mandatory`}
         >
           {children}
         </div>

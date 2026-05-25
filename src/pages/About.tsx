@@ -46,7 +46,7 @@ export const About: React.FC = () => {
               Fashion That Earns Confidence
             </h2>
             <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-white/85 leading-relaxed max-w-xs">
-              Curated collections, transparent pricing in INR, and a boutique experience at scale.
+              Curated collections, transparent pricing in OMR, and a boutique experience at scale.
             </p>
           </div>
         </div>
@@ -62,7 +62,7 @@ export const About: React.FC = () => {
           </p>
           <p className="text-sm sm:text-base text-brand-text-muted leading-relaxed">
             Whether you shop for daily comfort or celebration wear, we focus on fabrics that feel good,
-            fits that flatter, and prices in INR that respect your budget.
+            fits that flatter, and prices in OMR that respect your budget.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             {[
@@ -89,7 +89,7 @@ export const About: React.FC = () => {
               'Women, Men & Accessories under one premium destination',
               'Secure checkout, order tracking & dedicated support',
               'New arrivals and festive edits every season',
-              'Free shipping on orders over ₹999 across India',
+              'Free shipping on orders over ﷼999 across Oman',
             ].map((text) => (
               <li key={text} className="flex gap-2.5">
                 <span className="text-[#d4af37] font-bold shrink-0">✓</span>

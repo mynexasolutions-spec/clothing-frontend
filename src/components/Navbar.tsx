@@ -58,7 +58,7 @@ export const Navbar: React.FC = () => {
       {/* Announcement Bar - Naye Leithe Styling */}
       <div className="bg-[#8b1a2a] text-white text-[9px] sm:text-xs uppercase py-1.5 px-2 sm:px-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 font-bold tracking-wider select-none text-center">
         <Truck size={12} className="shrink-0 hidden sm:inline" />
-        <span className="leading-tight">FREE SHIPPING OVER ₹{FREE_SHIPPING_MIN_INR.toLocaleString('en-IN')}</span>
+        <span className="leading-tight">FREE SHIPPING OVER ﷼{FREE_SHIPPING_MIN_INR.toLocaleString('en-OM')}</span>
         <span className="opacity-60 hidden sm:inline">•</span>
         <Link to="/shop" className="underline hover:text-brand-gold font-bold transition-colors">
           Shop Now

@@ -287,7 +287,7 @@ export const ProductDetail: React.FC = () => {
           <div className="grid grid-cols-3 gap-2 text-[10px] sm:text-xs font-semibold text-brand-charcoal pt-3 border-t border-brand-border/30">
             <div className="flex flex-col items-center gap-1 text-center px-0.5 min-w-0">
               <Truck size={16} className="text-[#d4af37] shrink-0" />
-              <span className="leading-tight">Free ₹999+</span>
+              <span className="leading-tight">Free ﷼999+</span>
             </div>
             <div className="flex flex-col items-center gap-1 text-center px-0.5 min-w-0">
               <RefreshCw size={16} className="text-[#d4af37] shrink-0" />
@@ -372,7 +372,7 @@ export const ProductDetail: React.FC = () => {
                       ? product.description
                       : key === 'care'
                         ? 'Hand wash cold; air dry flat.'
-                        : 'Free shipping over ₹999. 3–5 day delivery. 7-day returns.'}
+                        : 'Free shipping over ﷼999. 3–5 day delivery. 7-day returns.'}
                   </motion.p>
                 )}
               </AnimatePresence>
