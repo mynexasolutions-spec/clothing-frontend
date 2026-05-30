@@ -32,8 +32,7 @@ export interface RazorpayCheckoutOptions {
 }
 
 export function openRazorpayCheckout(options: RazorpayCheckoutOptions): void {
-  const Razorpay = (window as Window & { Razorpay: new (o: RazorpayCheckoutOptions) => { open: () => void } })
-    .Razorpay;
+  const Razorpay = (window as any).Razorpay;
   const instance = new Razorpay(options);
   instance.open();
 }

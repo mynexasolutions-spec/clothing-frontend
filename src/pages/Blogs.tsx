@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, ArrowRight, Loader2 } from 'lucide-react';
+import { Calendar, ArrowRight } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { PageHeader } from '../components/PageHeader';
 import { usePublishedBlogs } from '../hooks/useBlogs';
 import type { BlogPost } from '../lib/blogTypes';
+import { BlogsSkeleton } from '../components/ui/skeleton';
 
 function formatBlogDate(post: BlogPost) {
   const d = post.publishedAt || post.createdAt;
@@ -27,9 +28,7 @@ export const Blogs: React.FC = () => {
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="animate-spin text-[#8b1a2a]" size={32} />
-        </div>
+        <BlogsSkeleton />
       ) : isError ? (
         <p className="text-center text-red-600 py-12">Could not load blog posts.</p>
       ) : !posts?.length ? (

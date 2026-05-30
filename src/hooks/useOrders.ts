@@ -25,6 +25,7 @@ export function useOrderDetail(id: string | undefined) {
     queryKey: ['orders', id],
     queryFn: () => getOrderById(id!),
     enabled: !!id,
+    staleTime: 60_000,
   });
 }
 

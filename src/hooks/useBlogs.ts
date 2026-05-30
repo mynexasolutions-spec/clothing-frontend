@@ -25,6 +25,7 @@ export function useBlogPost(slug: string | undefined) {
     queryKey: ['blogs', 'slug', slug],
     queryFn: () => getBlogBySlug(slug!),
     enabled: !!slug,
+    staleTime: 60_000,
   });
 }
 

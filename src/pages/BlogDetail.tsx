@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, Clock, Loader2, Share2 } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Share2 } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { useBlogPost } from '../hooks/useBlogs';
+import { BlogDetailSkeleton } from '../components/ui/skeleton';
 
 function renderContent(content: string) {
   const blocks = content.split(/\n\n+/).filter(Boolean);
@@ -38,13 +39,7 @@ export const BlogDetail: React.FC = () => {
   const { data: post, isLoading, isError } = useBlogPost(slug);
 
   if (isLoading) {
-    return (
-      <PageShell>
-        <div className="flex justify-center py-24">
-          <Loader2 className="animate-spin text-[#8b1a2a]" size={36} />
-        </div>
-      </PageShell>
-    );
+    return <BlogDetailSkeleton />;
   }
 
   if (isError || !post) {

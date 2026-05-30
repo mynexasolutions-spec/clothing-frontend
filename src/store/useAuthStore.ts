@@ -52,7 +52,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       connectOrderSocket();
       useCartStore.getState().initializeSession();
       await useCartStore.getState().fetchCart();
-      return user;
+      return user as User;
     } catch (err: any) {
       const errMsg = err.response?.data?.message || 'Login failed';
       set({ error: errMsg, isLoading: false });
@@ -70,7 +70,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       connectOrderSocket();
       useCartStore.getState().initializeSession();
       await useCartStore.getState().fetchCart();
-      return user;
+      return user as User;
     } catch (err: any) {
       const errMsg = err.response?.data?.message || 'Registration failed';
       set({ error: errMsg, isLoading: false });
@@ -105,7 +105,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       } else {
         disconnectOrderSocket();
       }
-      return user;
+      return (user || null) as User | null;
     } catch {
       clearAuthToken();
       disconnectOrderSocket();

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Package, ChevronRight, Loader2 } from 'lucide-react';
+import { Package, ChevronRight } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { PageHeader } from '../components/PageHeader';
 import { useMyOrders } from '../hooks/useOrders';
 import { ORDER_STATUS_LABELS, type OrderRow } from '../lib/orderTypes';
 import { getProductImageUrl } from '../lib/optimizeImage';
 import { formatINR } from '../lib/formatCurrency';
+import { OrdersSkeleton } from '../components/ui/skeleton';
 
 function statusBadge(status: string) {
   const map: Record<string, string> = {
@@ -102,9 +103,7 @@ export const MyOrders: React.FC = () => {
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="animate-spin text-[#8b1a2a]" size={32} />
-        </div>
+        <OrdersSkeleton />
       ) : isError ? (
         <p className="text-center text-red-600 py-12">Could not load orders. Please sign in and try again.</p>
       ) : !orders?.length ? (

@@ -185,6 +185,7 @@ export const useCollections = () => {
     queryFn: async () => {
       return await getCollections();
     },
+    ...catalogQueryOptions,
   });
 };
 
@@ -198,6 +199,7 @@ export const useProduct = (idOrSlug?: string) => {
         : await getProductBySlug(idOrSlug!);
       return mapDbProduct(dbProduct);
     },
+    ...catalogQueryOptions,
   });
 };
 

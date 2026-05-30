@@ -161,8 +161,7 @@ export const CartDrawer: React.FC = () => {
                                   item.product.id,
                                   item.selectedSize,
                                   item.selectedColor.name,
-                                  item.quantity - 1,
-                                  item.id,
+                                  item.quantity - 1
                                 )
                               }
                               className="px-2.5 py-1.5 text-brand-charcoal/60 hover:text-[#8b1a2a] transition-colors"
@@ -193,8 +192,7 @@ export const CartDrawer: React.FC = () => {
                               removeFromCart(
                                 item.product.id,
                                 item.selectedSize,
-                                item.selectedColor.name,
-                                item.id,
+                                item.selectedColor.name
                               )
                             }
                             className="text-brand-charcoal/40 hover:text-red-600 transition-colors p-1.5"

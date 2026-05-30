@@ -953,7 +953,7 @@ export const Home: React.FC = () => {
             {[...testimonials, ...testimonials].map((r, idx) => (
               <Card
                 key={idx}
-                className="w-[280px] shrink-0 rounded-2xl border border-brand-border bg-white p-5 shadow-xs hover:shadow-md transition-shadow duration-300"
+                className="w-[300px] md:w-[340px] shrink-0 rounded-2xl border border-brand-border bg-white p-6 shadow-xs hover:shadow-md transition-shadow duration-300"
               >
                 <div className="flex gap-0.5 mb-4">
                   {[...Array(r.stars)].map((_, s) => (
@@ -964,7 +964,7 @@ export const Home: React.FC = () => {
                     />
                   ))}
                 </div>
-                <p className="text-[11px] text-brand-text-muted leading-relaxed italic">
+                <p className="text-xs sm:text-sm text-brand-text-muted leading-relaxed italic">
                   "{r.text}"
                 </p>
                 <div className="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between">
@@ -1146,16 +1146,16 @@ export const Home: React.FC = () => {
 
       {/* ── 8.5. BRAND PROMISES (CEO SECTION) ────────────────── */}
       <Section className="px-4 sm:px-6 lg:px-8 mb-16">
-        <div className="max-w-4xl mx-auto bg-[#FCF8F8] rounded-3xl overflow-hidden shadow-sm border border-[#8b1a2a]/10 relative">
+        <div className="max-w-5xl mx-auto bg-[#FCF8F8] rounded-3xl overflow-hidden shadow-sm border border-[#8b1a2a]/10 relative">
           <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent pointer-events-none" />
-          <div className="grid grid-cols-2 relative z-10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 relative z-10">
             {[
               {
                 icon: (
                   <Truck className="w-6 h-6 sm:w-9 sm:h-9" strokeWidth={1.25} />
                 ),
                 title: "Free Shipping",
-                desc: "On all orders above ﷼999. Pan-India delivery.",
+                desc: "On all orders above ﷼999. Nationwide delivery.",
               },
               {
                 icon: (
@@ -1187,9 +1187,10 @@ export const Home: React.FC = () => {
             ].map((feature, i) => (
               <motion.div
                 key={i}
-                className={`group p-6 sm:p-10 md:p-14 text-center flex flex-col items-center justify-center gap-3 sm:gap-5 transition-colors hover:bg-white/60 cursor-default
-                  ${i === 0 || i === 1 ? "border-b border-[#8b1a2a]/10" : ""}
-                  ${i === 0 || i === 2 ? "border-r border-[#8b1a2a]/10" : ""}
+                className={`group p-6 sm:p-10 lg:p-8 xl:p-10 text-center flex flex-col items-center justify-center gap-3 sm:gap-5 transition-colors hover:bg-white/60 cursor-default border-[#8b1a2a]/10
+                  ${i < 2 ? "border-b lg:border-b-0" : ""}
+                  ${i % 2 === 0 ? "border-r" : ""}
+                  ${i === 1 ? "lg:border-r" : ""}
                 `}
                 initial={{ opacity: 0, scale: 0.95 }}
                 whileInView={{ opacity: 1, scale: 1 }}

@@ -6,10 +6,11 @@ import { useShop } from '../context/ShopContext';
 import { useProducts } from '../hooks/useProducts';
 import { PageHeader } from '../components/PageHeader';
 import { PageShell } from '../components/PageShell';
+import { ProductGridSkeleton } from '../components/ui/skeleton';
 
 export const Wishlist: React.FC = () => {
   const { wishlist } = useShop();
-  const { data: allProducts } = useProducts({ limit: 200 });
+  const { data: allProducts, isLoading } = useProducts({ limit: 200 });
 
   const wishlistProducts = (allProducts ?? []).filter((p) => wishlist.includes(p.id));
 
@@ -21,7 +22,9 @@ export const Wishlist: React.FC = () => {
         subtitle={`${wishlistProducts.length} saved ${wishlistProducts.length === 1 ? 'design' : 'designs'}`}
       />
 
-      {wishlistProducts.length === 0 ? (
+      {isLoading ? (
+        <ProductGridSkeleton count={wishlist.length || 4} cols="grid-cols-2 md:grid-cols-3 lg:grid-cols-4" />
+      ) : wishlistProducts.length === 0 ? (
         <div className="py-16 sm:py-24 text-center max-w-md mx-auto space-y-6 px-4">
           <div className="w-16 h-16 rounded-full border border-brand-border/40 flex items-center justify-center text-brand-charcoal/30 mx-auto">
             <Heart size={24} />
