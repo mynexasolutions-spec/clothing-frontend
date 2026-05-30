@@ -19,6 +19,8 @@ import { formatINR } from '../lib/formatCurrency';
 import { createCheckoutOrder, createRazorpayOrder, verifyRazorpayPayment } from '../lib/api';
 import { loadRazorpayScript, openRazorpayCheckout } from '../lib/razorpay';
 import { useToast } from '../hooks/useToast';
+import { useSettings } from '../hooks/useSettings';
+import { useApplyCouponMutation, useActiveCoupons } from '../hooks/useCoupons';
 import type { OrderRow } from '../lib/orderTypes';
 
 type CheckoutStep = 'shipping' | 'payment' | 'confirmation';
@@ -29,6 +31,14 @@ export const Checkout: React.FC = () => {
   const { cart, cartTotal, discount, clearCart } = useShop();
   const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const { showToast } = useToast();
+
+  const { data: settings } = useSettings();
+  const { data: activeCoupons } = useActiveCoupons();
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<any | null>(null);
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [couponError, setCouponError] = useState('');
+  const applyCouponMutation = useApplyCouponMutation();
 
   const [step, setStep] = useState<CheckoutStep>('shipping');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('RAZORPAY');
@@ -84,8 +94,34 @@ export const Checkout: React.FC = () => {
     return Object.keys(errors).length === 0;
   };
 
-  const finalDiscount = cartTotal * discount;
-  const grandTotal = Math.round(cartTotal - finalDiscount);
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    setCouponError('');
+    try {
+      const res = await applyCouponMutation.mutateAsync({
+        code: couponCode.trim(),
+        subtotal: cartTotal,
+      });
+      setAppliedCoupon(res.coupon);
+      setCouponDiscount(res.discount);
+      showToast('Coupon code applied!', 'success');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Invalid coupon code';
+      setCouponError(msg);
+      showToast(msg, 'error');
+    }
+  };
+
+  const codAllowed = settings?.cod_allowed !== 'false';
+  const freeShippingThreshold = Number(settings?.free_shipping_threshold ?? '1500');
+  const standardShippingCharge = Number(settings?.shipping_charge ?? '100');
+  const shippingFee = cartTotal >= freeShippingThreshold || cartTotal === 0 ? 0 : standardShippingCharge;
+
+  const systemDiscount = cartTotal * discount;
+  const finalDiscount = systemDiscount + couponDiscount;
+  const grandTotal = Math.round(cartTotal - finalDiscount + shippingFee);
 
   const buildOrderPayload = () => ({
     shippingAddress: { ...formData },
@@ -99,7 +135,7 @@ export const Checkout: React.FC = () => {
     })),
     subtotal: cartTotal,
     discount: finalDiscount,
-    shipping: 0,
+    shipping: shippingFee,
     tax: 0,
     total: grandTotal,
   });
@@ -371,6 +407,8 @@ export const Checkout: React.FC = () => {
                         type="button"
                         onClick={() => setPaymentMethod('RAZORPAY')}
                         className={`text-left p-4 rounded-xl border-2 transition-all ${
+                          !codAllowed ? 'sm:col-span-2' : ''
+                        } ${
                           paymentMethod === 'RAZORPAY'
                             ? 'border-[#8b1a2a] bg-[#8b1a2a]/5 shadow-sm'
                             : 'border-brand-border/50 hover:border-[#8b1a2a]/40'
@@ -384,22 +422,24 @@ export const Checkout: React.FC = () => {
                         <p className="text-[11px] text-brand-text-muted mt-1">UPI, cards, netbanking</p>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('COD')}
-                        className={`text-left p-4 rounded-xl border-2 transition-all ${
-                          paymentMethod === 'COD'
-                            ? 'border-[#8b1a2a] bg-[#8b1a2a]/5 shadow-sm'
-                            : 'border-brand-border/50 hover:border-[#8b1a2a]/40'
-                        }`}
-                      >
-                        <Banknote
-                          className={`mb-2 ${paymentMethod === 'COD' ? 'text-[#8b1a2a]' : 'text-neutral-400'}`}
-                          size={24}
-                        />
-                        <p className="font-bold text-sm uppercase text-brand-charcoal">Cash on Delivery</p>
-                        <p className="text-[11px] text-brand-text-muted mt-1">Pay when you receive the order</p>
-                      </button>
+                      {codAllowed && (
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod('COD')}
+                          className={`text-left p-4 rounded-xl border-2 transition-all ${
+                            paymentMethod === 'COD'
+                              ? 'border-[#8b1a2a] bg-[#8b1a2a]/5 shadow-sm'
+                              : 'border-brand-border/50 hover:border-[#8b1a2a]/40'
+                          }`}
+                        >
+                          <Banknote
+                            className={`mb-2 ${paymentMethod === 'COD' ? 'text-[#8b1a2a]' : 'text-neutral-400'}`}
+                            size={24}
+                          />
+                          <p className="font-bold text-sm uppercase text-brand-charcoal">Cash on Delivery</p>
+                          <p className="text-[11px] text-brand-text-muted mt-1">Pay when you receive the order</p>
+                        </button>
+                      )}
                     </div>
 
                     {paymentMethod === 'RAZORPAY' ? (
@@ -484,18 +524,119 @@ export const Checkout: React.FC = () => {
                     );
                   })}
                 </div>
-                <div className="border-t pt-3 space-y-2 text-sm">
+                <div className="border-t border-neutral-100 pt-3 space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
                     <span>{formatINR(cartTotal)}</span>
                   </div>
-                  {discount > 0 && (
+                  {finalDiscount > 0 && (
                     <div className="flex justify-between text-emerald-600">
                       <span>Discount</span>
                       <span>-{formatINR(finalDiscount)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between font-black text-[#8b1a2a] text-lg pt-2 border-t">
+                  <div className="flex justify-between">
+                    <span>Shipping</span>
+                    {shippingFee === 0 ? (
+                      <span className="text-emerald-600 font-bold uppercase text-xs">Free</span>
+                    ) : (
+                      <span>{formatINR(shippingFee)}</span>
+                    )}
+                  </div>
+
+                  {/* Promo Code Input Box */}
+                  <div className="border-t border-neutral-100 pt-3 space-y-2">
+                    <div className="flex justify-between items-center">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        Promo Code
+                      </label>
+                      {activeCoupons && activeCoupons.length > 0 && !appliedCoupon && (
+                        <select
+                          onChange={async (e) => {
+                            const val = e.target.value;
+                            if (val) {
+                              setCouponCode(val);
+                              setCouponError('');
+                              // Auto-trigger coupon application!
+                              try {
+                                const res = await applyCouponMutation.mutateAsync({
+                                  code: val,
+                                  subtotal: cartTotal,
+                                });
+                                setAppliedCoupon(res.coupon);
+                                setCouponDiscount(res.discount);
+                                showToast('Coupon code applied!', 'success');
+                              } catch (err: unknown) {
+                                const msg =
+                                  (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+                                  'Invalid coupon code';
+                                setCouponError(msg);
+                                showToast(msg, 'error');
+                              }
+                            }
+                          }}
+                          className="text-[9px] font-bold uppercase px-2 py-1 rounded border border-neutral-200 bg-neutral-50/50 hover:bg-white text-neutral-600 focus:outline-none cursor-pointer tracking-wider"
+                        >
+                          <option value="">— View Available Offers —</option>
+                          {activeCoupons.map((c) => {
+                            const meetsMin = cartTotal >= c.minimumOrder;
+                            const text = c.type === 'PERCENTAGE'
+                              ? `${c.code} (${c.value}% OFF${Number(c.minimumOrder) > 0 ? ` · Min ₹${c.minimumOrder}` : ''})`
+                              : `${c.code} (₹${c.value} OFF${Number(c.minimumOrder) > 0 ? ` · Min ₹${c.minimumOrder}` : ''})`;
+                            return (
+                              <option key={c.id} value={c.code} className={meetsMin ? '' : 'text-neutral-300'}>
+                                {text} {!meetsMin ? '🔒' : '✅'}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="e.g. FESTIVE150"
+                        value={couponCode}
+                        onChange={(e) => {
+                          setCouponCode(e.target.value.toUpperCase());
+                          setCouponError('');
+                        }}
+                        disabled={appliedCoupon != null}
+                        className="flex-1 px-3 py-2 border border-neutral-200 rounded-lg text-xs font-mono uppercase tracking-wider focus:outline-none focus:border-[#8b1a2a] disabled:bg-neutral-100"
+                      />
+                      {appliedCoupon ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedCoupon(null);
+                            setCouponDiscount(0);
+                            setCouponCode('');
+                          }}
+                          className="bg-red-50 text-red-600 border border-red-200 px-3 py-2 rounded-lg text-xs font-bold uppercase hover:bg-red-100 transition-colors"
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          disabled={applyCouponMutation.isPending || !couponCode.trim()}
+                          className="bg-[#8b1a2a] text-white px-4 py-2 rounded-lg text-xs font-bold uppercase hover:bg-[#6b1420] disabled:opacity-50 transition-colors"
+                        >
+                          {applyCouponMutation.isPending ? '...' : 'Apply'}
+                        </button>
+                      )}
+                    </div>
+                    {couponError && <p className="text-red-600 text-[10px] font-semibold">{couponError}</p>}
+                    {appliedCoupon && (
+                      <p className="text-emerald-650 text-[10px] font-bold flex items-center gap-1.5">
+                        <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        Code {appliedCoupon.code} applied! (-{formatINR(couponDiscount)})
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex justify-between font-black text-[#8b1a2a] text-lg pt-2 border-t border-neutral-150">
                     <span>Total</span>
                     <span>{formatINR(grandTotal)}</span>
                   </div>

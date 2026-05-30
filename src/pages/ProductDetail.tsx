@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ImagePlaceholder } from '../components/ImagePlaceholder';
 import { useProduct, useProducts } from '../hooks/useProducts';
 import { useProductReviews } from '../hooks/useReviews';
-import { CustomerReviewsMarquee, resolveReviewItems } from '../components/product/ProductReviews';
+import { CustomerReviewsCarousel, resolveReviewItems } from '../components/product/ProductReviews';
 import { ProductDetailSkeleton, Skeleton } from '../components/ui/skeleton';
 import { formatINR } from '../lib/formatCurrency';
 import { useToast } from '../hooks/useToast';
@@ -146,10 +146,10 @@ export const ProductDetail: React.FC = () => {
 
             <div className="flex flex-col space-y-4 w-full min-w-0 max-w-xl mx-auto md:mx-0 md:max-w-none">
           <div className="min-w-0">
-            <span className="text-[10px] sm:text-xs uppercase tracking-[0.2em] text-[#d4af37] font-bold">
+            <span className="text-xs sm:text-sm uppercase tracking-[0.2em] text-[#d4af37] font-bold">
               {product.category}
             </span>
-            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-extrabold text-brand-charcoal mt-1.5 uppercase leading-snug break-words">
+            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-brand-charcoal mt-1.5 uppercase leading-snug break-words">
               {product.name}
             </h1>
             <div className="flex flex-wrap items-baseline gap-2 mt-2">
@@ -162,7 +162,7 @@ export const ProductDetail: React.FC = () => {
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs sm:text-sm text-brand-text-muted">
+            <div className="flex flex-wrap items-center gap-1.5 mt-2 text-sm sm:text-base text-brand-text-muted">
               <div className="flex gap-0.5">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star
@@ -176,14 +176,14 @@ export const ProductDetail: React.FC = () => {
               <span>·</span>
               <span>{reviewItems.length} reviews</span>
             </div>
-            <p className="text-sm text-brand-text-muted leading-relaxed mt-3">
+            <p className="text-base sm:text-lg text-brand-text-muted leading-relaxed mt-3">
               {product.description}
             </p>
           </div>
 
           <div className="space-y-4 border-t border-brand-border/30 pt-4">
             <div className="space-y-2">
-              <span className="text-[10px] sm:text-xs tracking-[0.15em] uppercase font-bold text-[#d4af37]">
+              <span className="text-xs sm:text-sm tracking-[0.15em] uppercase font-bold text-[#d4af37]">
                 Color · {selectedColor?.name ?? 'Select'}
               </span>
               <div className={`flex flex-wrap gap-2.5 ${colorError ? 'ring-2 ring-red-300 rounded-lg p-1' : ''}`}>
@@ -208,7 +208,7 @@ export const ProductDetail: React.FC = () => {
             </div>
 
             <div id="size-selector" className="space-y-2 scroll-mt-24 md:scroll-mt-20">
-              <span className="text-[10px] sm:text-xs tracking-[0.15em] uppercase font-bold text-[#d4af37]">
+              <span className="text-xs sm:text-sm tracking-[0.15em] uppercase font-bold text-[#d4af37]">
                 Size {selectedSize ? `· ${selectedSize}` : ''}
               </span>
               <div className="flex flex-wrap gap-2">
@@ -335,7 +335,7 @@ export const ProductDetail: React.FC = () => {
           </div>
         </div>
 
-        <ul className="text-xs text-brand-text-muted space-y-1 mb-3">
+        <ul className="text-sm sm:text-base text-brand-text-muted space-y-1.5 mb-3">
           {product.details.filter(Boolean).map((detail, idx) => (
             <li key={idx} className="flex gap-1.5">
               <span className="text-[#d4af37]">✦</span>
@@ -381,33 +381,33 @@ export const ProductDetail: React.FC = () => {
         </div>
       </section>
 
-      {/* Customer reviews — marquee only */}
-      <section className="overflow-hidden py-2 min-w-0">
-        <div className="text-center mb-4">
-          <span className="text-[10px] tracking-[0.25em] uppercase text-[#8b1a2a] font-bold">Feedback</span>
+      {/* Customer reviews — auto-scroll + manual */}
+      <section className="py-3 sm:py-4 min-w-0 overflow-hidden">
+        <div className="text-center mb-4 sm:mb-5">
+          <span className="text-[10px] sm:text-xs tracking-[0.25em] uppercase text-[#8b1a2a] font-bold">Feedback</span>
           <h2 className="font-display font-extrabold text-xl sm:text-2xl text-brand-charcoal mt-1 uppercase">
             Customer Reviews
           </h2>
           <div className="w-10 h-0.5 bg-[#8b1a2a] mx-auto mt-2" />
         </div>
         {reviewsLoading ? (
-          <div className="flex gap-3 overflow-hidden">
+          <div className="flex gap-3 overflow-hidden px-4">
             {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-32 w-[260px] shrink-0 rounded-xl" />
+              <Skeleton key={i} className="h-40 w-[280px] shrink-0 rounded-xl" />
             ))}
           </div>
         ) : (
-          <CustomerReviewsMarquee items={reviewItems} />
+          <CustomerReviewsCarousel items={reviewItems} />
         )}
       </section>
 
       {/* You May Also Like */}
       <section className="border-t border-brand-border/30 pt-6 sm:pt-8 min-w-0">
         <div className="text-center mb-4 sm:mb-6">
-          <span className="text-[10px] tracking-[0.25em] uppercase text-[#8b1a2a] font-bold">
+          <span className="text-xs tracking-[0.25em] uppercase text-[#8b1a2a] font-bold">
             Discover More
           </span>
-          <h2 className="font-display font-extrabold text-lg sm:text-xl text-brand-charcoal mt-1.5 uppercase tracking-tight">
+          <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-brand-charcoal mt-1.5 uppercase tracking-tight">
             You May Also Like
           </h2>
           <div className="w-10 h-0.5 bg-[#8b1a2a] mx-auto mt-2" />

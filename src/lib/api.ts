@@ -213,6 +213,12 @@ export const updateOrderStatusAdmin = async (
   return data.data.order as OrderRow;
 };
 
+export const cancelOrderCustomer = async (id: string) => {
+  const { data } = await api.post(`/orders/${id}/cancel`);
+  return data.data.order as OrderRow;
+};
+
+
 export const createRazorpayOrder = async (orderId: string) => {
   const { data } = await api.post('/payment/create-order', { orderId });
   return data.data as {
@@ -286,4 +292,100 @@ export const verifyRazorpayPayment = async (body: {
   const { data } = await api.post('/payment/verify', body);
   return data.data as { order: OrderRow | null };
 };
+
+// ── BLOG CATEGORIES API ──────────────────────────────────────────────────────
+export interface BlogCategory {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  updatedAt: string;
+  _count?: {
+    posts: number;
+  };
+}
+
+export const getBlogCategories = async () => {
+  const { data } = await api.get('/blogs/categories');
+  return data.data.categories as BlogCategory[];
+};
+
+export const createBlogCategory = async (payload: { name: string; slug?: string }) => {
+  const { data } = await api.post('/blogs/categories', payload);
+  return data.data.category as BlogCategory;
+};
+
+export const updateBlogCategory = async (id: string, payload: { name?: string; slug?: string }) => {
+  const { data } = await api.put(`/blogs/categories/${id}`, payload);
+  return data.data.category as BlogCategory;
+};
+
+export const deleteBlogCategory = async (id: string) => {
+  const { data } = await api.delete(`/blogs/categories/${id}`);
+  return data;
+};
+
+// ── SETTINGS API ─────────────────────────────────────────────────────────────
+export interface SystemSettings {
+  cod_allowed: string;
+  free_shipping_threshold: string;
+  shipping_charge: string;
+}
+
+export const getSettings = async () => {
+  const { data } = await api.get('/settings');
+  return data.data.settings as SystemSettings;
+};
+
+export const updateSettings = async (settings: Partial<SystemSettings>) => {
+  const { data } = await api.put('/settings', { settings });
+  return data.data.settings as SystemSettings;
+};
+
+// ── COUPONS API ──────────────────────────────────────────────────────────────
+export interface Coupon {
+  id: string;
+  code: string;
+  type: 'PERCENTAGE' | 'FIXED';
+  value: number;
+  minimumOrder: number;
+  maximumDiscount?: number | null;
+  usageLimit?: number | null;
+  startDate: string;
+  endDate: string;
+  status: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const getCouponsAdmin = async () => {
+  const { data } = await api.get('/coupons');
+  return data.data.coupons as Coupon[];
+};
+
+export const createCouponAdmin = async (payload: Partial<Coupon>) => {
+  const { data } = await api.post('/coupons', payload);
+  return data.data.coupon as Coupon;
+};
+
+export const updateCouponAdmin = async (id: string, payload: Partial<Coupon>) => {
+  const { data } = await api.put(`/coupons/${id}`, payload);
+  return data.data.coupon as Coupon;
+};
+
+export const deleteCouponAdmin = async (id: string) => {
+  const { data } = await api.delete(`/coupons/${id}`);
+  return data;
+};
+
+export const applyCoupon = async (code: string, subtotal: number) => {
+  const { data } = await api.post('/coupons/apply', { code, subtotal });
+  return data.data as { coupon: Coupon; discount: number };
+};
+
+export const getActiveCoupons = async () => {
+  const { data } = await api.get('/coupons/active');
+  return data.data.coupons as Coupon[];
+};
+
 

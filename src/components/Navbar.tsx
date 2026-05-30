@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Heart, ShoppingBag, Menu, X, User, Truck, ChevronDown } from 'lucide-react';
+import { Search, Heart, ShoppingBag, Menu, X, User, Truck, ChevronDown, Home, Compass } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../store/useAuthStore';
@@ -13,6 +13,7 @@ export const Navbar: React.FC = () => {
   const { data: categories } = useCategories();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [shopExpanded, setShopExpanded] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
@@ -25,6 +26,7 @@ export const Navbar: React.FC = () => {
   useEffect(() => {
     setIsMobileMenuOpen(false);
     setShopExpanded(false);
+    setIsMobileSearchOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -41,6 +43,7 @@ export const Navbar: React.FC = () => {
     if (searchQuery.trim()) {
       navigate(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery('');
+      setIsMobileSearchOpen(false);
       closeMobileMenu();
     }
   };
@@ -55,212 +58,318 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      {/* Announcement Bar - Naye Leithe Styling */}
-      <div className="bg-[#8b1a2a] text-white text-[9px] sm:text-xs uppercase py-1.5 px-2 sm:px-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 font-bold tracking-wider select-none text-center">
-        <Truck size={12} className="shrink-0 hidden sm:inline" />
-        <span className="leading-tight">FREE SHIPPING OVER ﷼{FREE_SHIPPING_MIN_INR.toLocaleString('en-OM')}</span>
-        <span className="opacity-60 hidden sm:inline">•</span>
-        <Link to="/shop" className="underline hover:text-brand-gold font-bold transition-colors">
-          Shop Now
-        </Link>
-      </div>
+      {/* Sticky/Fixed Top Container */}
+      <div className="fixed top-0 left-0 right-0 z-40 shadow-sm w-full bg-white animate-in fade-in duration-300">
+        {/* Announcement Bar */}
+        <div className="bg-[#8b1a2a] text-white text-[9px] sm:text-xs uppercase py-1.5 px-2 sm:px-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 font-bold tracking-wider select-none text-center">
+          <Truck size={12} className="shrink-0 hidden sm:inline" />
+          <span className="leading-tight">FREE SHIPPING OVER ﷼{FREE_SHIPPING_MIN_INR.toLocaleString('en-OM')}</span>
+          <span className="opacity-60 hidden sm:inline">•</span>
+          <Link to="/shop" className="underline hover:text-brand-gold font-bold transition-colors">
+            Shop Now
+          </Link>
+        </div>
 
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-100 shadow-sm transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 sm:h-20 gap-2">
-            
-            <Link to="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0 max-w-[55%] sm:max-w-none" onClick={closeMobileMenu}>
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-[#8b1a2a] to-[#d4af37] flex items-center justify-center shadow-inner shrink-0">
-                <span className="font-display text-white font-extrabold text-sm sm:text-base">ST</span>
-              </div>
-              <div className="flex flex-col text-left min-w-0">
-                <span className="font-display font-extrabold text-sm sm:text-lg md:text-xl tracking-tight text-[#8b1a2a] truncate uppercase">
-                  Superior Trends
-                </span>
-                <span className="hidden sm:block text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.15em] text-[#d4af37] truncate">
-                  Al Alisha Collection
-                </span>
-              </div>
-            </Link>
-
-            {/* Center: Main Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center space-x-8">
-              {navLinks.map((link) => {
-                if (link.name === 'Shop') {
-                  return (
-                    <div key={link.name} className="relative group py-1.5">
-                      <Link
-                        to={link.path}
-                        className={`text-[13px] font-bold uppercase tracking-wider transition-colors relative py-1.5 ${
-                          location.pathname.startsWith('/shop')
-                            ? 'text-[#8b1a2a]'
-                            : 'text-brand-charcoal/70 hover:text-[#8b1a2a]'
-                        }`}
-                      >
-                        {link.name}
-                        {location.pathname.startsWith('/shop') && (
-                          <motion.div
-                            layoutId="nav-underline"
-                            className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#8b1a2a]"
-                            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                          />
-                        )}
-                      </Link>
-
-                      {/* Dropdown Mega Menu for Categories */}
-                      <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 hidden group-hover:block bg-[#FDFBF7] border border-neutral-100 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-300 w-[720px] p-6 text-left rounded-lg">
-                        <div className="grid grid-cols-3 gap-6">
-                          {categories?.map((cat) => (
-                            <div key={cat.id} className="space-y-3">
-                              {/* Parent Category Header */}
-                              <h4 className="text-xs uppercase tracking-widest text-[#8b1a2a] font-bold border-b border-[#8b1a2a]/20 pb-2">
-                                {cat.name}
-                              </h4>
-                              {/* Subcategory Links */}
-                              <div className="flex flex-col space-y-2">
-                                {cat.children && cat.children.length > 0 ? (
-                                  cat.children.map((child) => (
-                                    <Link
-                                      key={child.id}
-                                      to={`/shop?category=${child.slug}`}
-                                      className="text-xs text-neutral-600 hover:text-[#8b1a2a] tracking-wider transition-colors font-medium"
-                                    >
-                                      {child.name}
-                                    </Link>
-                                  ))
-                                ) : (
-                                  <Link
-                                    to={`/shop?category=${cat.slug}`}
-                                    className="text-xs text-neutral-600 hover:text-[#8b1a2a] tracking-wider transition-colors font-medium"
-                                  >
-                                    All {cat.name}
-                                  </Link>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Mega Menu Footer */}
-                        <div className="mt-6 pt-4 border-t border-neutral-100/60 flex justify-end">
-                          <Link
-                            to="/shop"
-                            className="text-xs font-bold uppercase tracking-widest text-neutral-800 hover:text-[#8b1a2a] transition-colors flex items-center gap-1"
-                          >
-                            Explore Collections &rarr;
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <Link
-                    key={link.name}
-                    to={link.path}
-                    className={`text-[13px] font-bold uppercase tracking-wider transition-colors relative py-1.5 ${
-                      location.pathname === link.path || (link.path !== '/' && location.pathname.startsWith(link.path))
-                        ? 'text-[#8b1a2a]'
-                        : 'text-brand-charcoal/70 hover:text-[#8b1a2a]'
-                    }`}
-                  >
-                    {link.name}
-                    {(location.pathname === link.path || (link.path !== '/' && location.pathname.startsWith(link.path))) && (
-                      <motion.div
-                        layoutId="nav-underline"
-                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#8b1a2a]"
-                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      />
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            {/* Right: Actions (Search, User Account, Wishlist, Cart) */}
-            <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
-              {/* Search Box - Built-in Alignment */}
-              <form onSubmit={handleSearchSubmit} className="hidden lg:flex items-center relative mr-1">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Products..."
-                  className="bg-gray-50 border border-gray-200 rounded-full pl-4 pr-10 py-1.5 text-xs text-brand-charcoal placeholder-gray-400 focus:outline-none focus:border-[#8b1a2a] focus:bg-white w-48 xl:w-56 transition-all"
-                />
-                <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#8b1a2a] transition-colors">
-                  <Search size={14} />
-                </button>
-              </form>
-
-              {/* User Account — desktop / tablet */}
-              {user ? (
-                <div className="hidden md:flex items-center gap-2">
-                  <Link
-                    to="/orders"
-                    className="text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/70 hover:text-[#8b1a2a] px-2"
-                  >
-                    Orders
-                  </Link>
-                  {user.role === 'ADMIN' && (
-                    <Link
-                      to="/admin"
-                      className="text-xs font-bold uppercase tracking-wider text-[#8b1a2a] hover:text-brand-gold transition-colors px-2 py-1 border border-[#8b1a2a] rounded"
-                    >
-                      Admin
-                    </Link>
-                  )}
-                  <button
-                    onClick={() => logout()}
-                    className="text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/60 hover:text-red-600 transition-colors px-2 py-1 cursor-pointer"
-                  >
-                    Logout
-                  </button>
+        {/* Main Header */}
+        <header className="w-full bg-white border-b border-gray-100 transition-all duration-300">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-16 sm:h-20 gap-2">
+              
+              <Link to="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0 max-w-[55%] sm:max-w-none" onClick={closeMobileMenu}>
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-[#8b1a2a] to-[#d4af37] flex items-center justify-center shadow-inner shrink-0">
+                  <span className="font-display text-white font-extrabold text-sm sm:text-base">ST</span>
                 </div>
-              ) : (
-                <Link to="/auth" className="hidden md:flex text-brand-charcoal hover:text-[#8b1a2a] p-2 transition-colors" aria-label="Account">
-                  <User size={18} />
-                </Link>
-              )}
-
-              <Link to="/wishlist" className="text-brand-charcoal hover:text-[#8b1a2a] p-2 relative transition-colors" aria-label="Wishlist">
-                <Heart size={18} className={wishlist.length > 0 ? 'fill-[#8b1a2a] text-[#8b1a2a]' : ''} />
-                {wishlist.length > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-[#8b1a2a] text-white text-[9px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white">
-                    {wishlist.length}
+                <div className="flex flex-col text-left min-w-0">
+                  <span className="font-display font-extrabold text-sm sm:text-lg md:text-xl tracking-tight text-[#8b1a2a] truncate uppercase">
+                    Superior Trends
                   </span>
-                )}
+                  <span className="hidden sm:block text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.15em] text-[#d4af37] truncate">
+                    Al Alisha Collection
+                  </span>
+                </div>
               </Link>
 
-              {/* Cart Drawer Button */}
-              <button
-                onClick={() => setIsCartOpen(true)}
-                className="text-brand-charcoal hover:text-[#8b1a2a] p-2 relative transition-colors"
-                aria-label="Cart"
-              >
-                <ShoppingBag size={18} />
-                {cartCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-brand-gold text-brand-charcoal text-[9px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white">
-                    {cartCount}
-                  </span>
-                )}
-              </button>
+              {/* Center: Main Desktop Navigation Links */}
+              <nav className="hidden md:flex items-center space-x-8">
+                {navLinks.map((link) => {
+                  if (link.name === 'Shop') {
+                    return (
+                      <div 
+                        key={link.name} 
+                        className="relative py-1.5 group cursor-pointer"
+                      >
+                        <Link
+                          to={link.path}
+                          className={`text-[13px] font-bold uppercase tracking-wider transition-colors relative py-1.5 ${
+                            location.pathname.startsWith('/shop')
+                              ? 'text-[#8b1a2a]'
+                              : 'text-brand-charcoal/70 hover:text-[#8b1a2a]'
+                          }`}
+                        >
+                          {link.name}
+                          {location.pathname.startsWith('/shop') && (
+                            <motion.div
+                              layoutId="nav-underline"
+                              className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#8b1a2a]"
+                              transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                            />
+                          )}
+                        </Link>
 
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(true)}
-                className="md:hidden text-[#8b1a2a] p-2 transition-colors"
-                aria-label="Open menu"
-              >
-                <Menu size={22} />
-              </button>
+                        {/* Dropdown Mega Menu for Categories - Elegant Pure CSS hover with safety bridge */}
+                        <div
+                          className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 bg-[#FDFBF7] border border-neutral-100 shadow-2xl z-50 w-[720px] p-6 text-left rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 ease-out translate-y-2 group-hover:translate-y-0 delay-[100ms] pointer-events-auto"
+                        >
+                          <div className="grid grid-cols-3 gap-6">
+                            {categories?.map((cat) => (
+                              <div key={cat.id} className="space-y-3">
+                                {/* Parent Category Header */}
+                                <h4 className="text-xs uppercase tracking-widest text-[#8b1a2a] font-bold border-b border-[#8b1a2a]/20 pb-2">
+                                  {cat.name}
+                                </h4>
+                                {/* Subcategory Links */}
+                                <div className="flex flex-col space-y-2">
+                                  {cat.children && cat.children.length > 0 ? (
+                                    cat.children.map((child) => (
+                                      <Link
+                                        key={child.id}
+                                        to={`/shop?category=${child.slug}`}
+                                        className="text-xs text-neutral-600 hover:text-[#8b1a2a] tracking-wider transition-colors font-medium"
+                                      >
+                                        {child.name}
+                                      </Link>
+                                    ))
+                                  ) : (
+                                    <Link
+                                      key={cat.id}
+                                      to={`/shop?category=${cat.slug}`}
+                                      className="text-xs text-neutral-600 hover:text-[#8b1a2a] tracking-wider transition-colors font-medium"
+                                    >
+                                      All {cat.name}
+                                    </Link>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Mega Menu Footer */}
+                          <div className="mt-6 pt-4 border-t border-neutral-100/60 flex justify-end">
+                            <Link
+                              to="/shop"
+                              className="text-xs font-bold uppercase tracking-widest text-neutral-800 hover:text-[#8b1a2a] transition-colors flex items-center gap-1"
+                            >
+                              Explore Collections &rarr;
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={link.name}
+                      to={link.path}
+                      className={`text-[13px] font-bold uppercase tracking-wider transition-colors relative py-1.5 ${
+                        location.pathname === link.path || (link.path !== '/' && location.pathname.startsWith(link.path))
+                          ? 'text-[#8b1a2a]'
+                          : 'text-brand-charcoal/70 hover:text-[#8b1a2a]'
+                      }`}
+                    >
+                      {link.name}
+                      {(location.pathname === link.path || (link.path !== '/' && location.pathname.startsWith(link.path))) && (
+                        <motion.div
+                          layoutId="nav-underline"
+                          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#8b1a2a]"
+                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              {/* Right: Actions (Search, User Account, Wishlist, Cart) */}
+              <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
+                {/* Search Box - Desktop */}
+                <form onSubmit={handleSearchSubmit} className="hidden lg:flex items-center relative mr-1">
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search Products..."
+                    className="bg-gray-50 border border-gray-200 rounded-full pl-4 pr-10 py-1.5 text-xs text-brand-charcoal placeholder-gray-400 focus:outline-none focus:border-[#8b1a2a] focus:bg-white w-48 xl:w-56 transition-all"
+                  />
+                  <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#8b1a2a] transition-colors">
+                    <Search size={14} />
+                  </button>
+                </form>
+
+                {/* User Account — desktop / tablet */}
+                {user ? (
+                  <div className="hidden md:flex items-center gap-2">
+                    <Link
+                      to="/orders"
+                      className="text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/70 hover:text-[#8b1a2a] px-2"
+                    >
+                      Orders
+                    </Link>
+                    {user.role === 'ADMIN' && (
+                      <Link
+                        to="/admin"
+                        className="text-xs font-bold uppercase tracking-wider text-[#8b1a2a] hover:text-brand-gold transition-colors px-2 py-1 border border-[#8b1a2a] rounded"
+                      >
+                        Admin
+                      </Link>
+                    )}
+                    <button
+                      onClick={() => logout()}
+                      className="text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/60 hover:text-red-600 transition-colors px-2 py-1 cursor-pointer"
+                    >
+                      Logout
+                    </button>
+                  </div>
+                ) : (
+                  <Link to="/auth" className="hidden md:flex text-brand-charcoal hover:text-[#8b1a2a] p-2 transition-colors" aria-label="Account">
+                    <User size={18} />
+                  </Link>
+                )}
+
+                <Link to="/wishlist" className="text-brand-charcoal hover:text-[#8b1a2a] p-2 relative transition-colors" aria-label="Wishlist">
+                  <Heart size={18} className={wishlist.length > 0 ? 'fill-[#8b1a2a] text-[#8b1a2a]' : ''} />
+                  {wishlist.length > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 bg-[#8b1a2a] text-white text-[9px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white">
+                      {wishlist.length}
+                    </span>
+                  )}
+                </Link>
+
+                {/* Cart Drawer Button */}
+                <button
+                  onClick={() => setIsCartOpen(true)}
+                  className="text-brand-charcoal hover:text-[#8b1a2a] p-2 relative transition-colors"
+                  aria-label="Cart"
+                >
+                  <ShoppingBag size={18} />
+                  {cartCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 bg-brand-gold text-brand-charcoal text-[9px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white">
+                      {cartCount}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  className="md:hidden text-[#8b1a2a] p-2 transition-colors"
+                  aria-label="Open menu"
+                >
+                  <Menu size={22} />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
-      {/* Mobile menu — full-screen overlay (does not push page content) */}
+      {/* Mobile Bottom Tab Bar */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-gray-150 z-40 py-2.5 px-6 flex items-center justify-around shadow-[0_-4px_12px_rgba(0,0,0,0.05)] pb-safe">
+        {/* Home */}
+        <Link
+          to="/"
+          className={`flex flex-col items-center justify-center gap-1 w-12 text-center transition-all ${
+            location.pathname === '/' ? 'text-[#8b1a2a]' : 'text-neutral-500 hover:text-[#8b1a2a]'
+          }`}
+        >
+          <Home size={20} className={location.pathname === '/' ? 'stroke-[2.5px]' : 'stroke-[1.8px]'} />
+          <span className="text-[9px] font-bold uppercase tracking-wider">Home</span>
+        </Link>
+
+        {/* Shop */}
+        <Link
+          to="/shop"
+          className={`flex flex-col items-center justify-center gap-1 w-12 text-center transition-all ${
+            location.pathname.startsWith('/shop') ? 'text-[#8b1a2a]' : 'text-neutral-500 hover:text-[#8b1a2a]'
+          }`}
+        >
+          <Compass size={20} className={location.pathname.startsWith('/shop') ? 'stroke-[2.5px]' : 'stroke-[1.8px]'} />
+          <span className="text-[9px] font-bold uppercase tracking-wider">Shop</span>
+        </Link>
+
+        {/* Search Toggle */}
+        <button
+          onClick={() => setIsMobileSearchOpen((prev) => !prev)}
+          className={`flex flex-col items-center justify-center gap-1 w-12 text-center transition-all cursor-pointer ${
+            isMobileSearchOpen ? 'text-[#8b1a2a]' : 'text-neutral-500 hover:text-[#8b1a2a]'
+          }`}
+        >
+          <Search size={20} className={isMobileSearchOpen ? 'stroke-[2.5px]' : 'stroke-[1.8px]'} />
+          <span className="text-[9px] font-bold uppercase tracking-wider">Search</span>
+        </button>
+
+        {/* Wishlist */}
+        <Link
+          to="/wishlist"
+          className={`flex flex-col items-center justify-center gap-1 w-12 text-center relative transition-all ${
+            location.pathname === '/wishlist' ? 'text-[#8b1a2a]' : 'text-neutral-500 hover:text-[#8b1a2a]'
+          }`}
+        >
+          <Heart size={20} className={location.pathname === '/wishlist' || wishlist.length > 0 ? 'fill-[#8b1a2a] text-[#8b1a2a] stroke-[2px]' : 'stroke-[1.8px]'} />
+          {wishlist.length > 0 && (
+            <span className="absolute -top-1 right-2.5 bg-[#8b1a2a] text-white text-[8px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white">
+              {wishlist.length}
+            </span>
+          )}
+          <span className="text-[9px] font-bold uppercase tracking-wider">Wishlist</span>
+        </Link>
+
+        {/* Cart */}
+        <button
+          onClick={() => setIsCartOpen(true)}
+          className="flex flex-col items-center justify-center gap-1 w-12 text-center relative transition-all cursor-pointer text-neutral-500 hover:text-[#8b1a2a]"
+        >
+          <ShoppingBag size={20} className="stroke-[1.8px]" />
+          {cartCount > 0 && (
+            <span className="absolute -top-1 right-2.5 bg-brand-gold text-brand-charcoal text-[8px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white">
+              {cartCount}
+            </span>
+          )}
+          <span className="text-[9px] font-bold uppercase tracking-wider">Cart</span>
+        </button>
+      </div>
+
+      {/* Mobile Bottom Search Overlay */}
+      <AnimatePresence>
+        {isMobileSearchOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 15 }}
+            className="md:hidden fixed bottom-[72px] left-4 right-4 bg-white border border-neutral-200 shadow-2xl rounded-2xl p-3.5 z-40 font-display text-left"
+          >
+            <form onSubmit={handleSearchSubmit} className="relative">
+              <input
+                type="search"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Type and search products..."
+                className="w-full bg-gray-50 border border-gray-200 rounded-full pl-4 pr-12 py-3 text-xs text-brand-charcoal focus:outline-none focus:border-[#8b1a2a] focus:bg-white"
+              />
+              <button
+                type="submit"
+                className="absolute right-2 top-1/2 -translate-y-1/2 bg-[#8b1a2a] text-white p-2 rounded-full hover:bg-[#6b1420] transition-all cursor-pointer"
+                aria-label="Search"
+              >
+                <Search size={14} />
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile full-screen menu overlay */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <>

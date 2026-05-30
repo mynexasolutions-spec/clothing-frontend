@@ -4,6 +4,7 @@ import {
   getOrderById,
   getAllOrdersAdmin,
   updateOrderStatusAdmin,
+  cancelOrderCustomer,
 } from '../lib/api';
 import { useAdminAuth } from './useAdminAuth';
 
@@ -50,3 +51,16 @@ export function useUpdateOrderStatus() {
     },
   });
 }
+
+export function useCancelOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => cancelOrderCustomer(id),
+    onSuccess: (updatedOrder) => {
+      qc.invalidateQueries({ queryKey: MY_ORDERS_KEY });
+      qc.invalidateQueries({ queryKey: ['orders', updatedOrder.id] });
+      qc.invalidateQueries({ queryKey: ADMIN_ORDERS_KEY });
+    },
+  });
+}
+

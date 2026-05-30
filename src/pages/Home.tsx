@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
+  ArrowRight,
   Star,
   Heart,
   Landmark,
@@ -14,7 +15,13 @@ import {
   Lock,
   Diamond,
 } from "lucide-react";
-import { motion, useInView, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import {
+  motion,
+  useInView,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import { ImagePlaceholder } from "../components/ImagePlaceholder";
 import { useShop } from "../context/ShopContext";
 import {
@@ -31,6 +38,7 @@ import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { CenteredScrollRow } from "../components/CenteredScrollRow";
+import { CustomerReviewsCarousel } from "../components/product/ProductReviews";
 
 /* ─── Reusable animation helpers ──────────────────────────── */
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -147,7 +155,7 @@ function CarouselProductCard({
       variants={stagger(delay)}
       className={
         isCarousel
-          ? "w-[260px] sm:w-[280px] shrink-0 snap-center flex flex-col rounded-2xl bg-white border border-brand-border/25 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 group"
+          ? "w-[260px] sm:w-[280px] shrink-0 snap-start flex flex-col rounded-2xl bg-white border border-brand-border/25 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 group"
           : "w-full flex flex-col rounded-2xl bg-white border border-brand-border/25 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 group"
       }
     >
@@ -186,10 +194,10 @@ function CarouselProductCard({
       </div>
 
       <div className="p-4 flex flex-col gap-2.5 flex-1 text-left">
-        <span className="text-[9px] font-bold uppercase tracking-widest text-brand-text-muted leading-snug">
+        <span className="text-sm font-bold uppercase tracking-widest text-brand-text-muted leading-snug">
           {categoryLabel} / {subCategory}
         </span>
-        <h4 className="font-display text-[13px] font-black text-brand-charcoal line-clamp-2 leading-snug min-h-[2.5rem]">
+        <h4 className="font-display text-base sm:text-lg font-black text-brand-charcoal line-clamp-2 leading-snug min-h-[3rem]">
           <Link
             to={`/product/${product.id}`}
             className="hover:text-[#8b1a2a] transition-colors"
@@ -201,7 +209,7 @@ function CarouselProductCard({
           <span className="text-base font-black text-[#8b1a2a]">
             ﷼{priceOMR}
           </span>
-          <span className="text-[11px] text-brand-text-muted line-through">
+          <span className="text-xs sm:text-sm text-brand-text-muted line-through">
             ﷼{mrpOMR}
           </span>
         </div>
@@ -215,7 +223,7 @@ function CarouselProductCard({
               product.colors[0] || { name: "Default", hex: "#000000" },
             )
           }
-          className="mt-auto w-full border border-[#8b1a2a] text-[#8b1a2a] hover:bg-[#8b1a2a] hover:text-white text-[10px] font-bold py-2.5 rounded-lg tracking-widest uppercase transition-all duration-300 bg-white"
+          className="mt-auto w-full border border-[#8b1a2a] text-[#8b1a2a] hover:bg-[#8b1a2a] hover:text-white text-xs sm:text-sm font-bold py-2.5 rounded-lg tracking-widest uppercase transition-all duration-300 bg-white"
         >
           Add to Cart
         </button>
@@ -241,44 +249,47 @@ function CarouselHeader({
 
   return (
     <div className="mb-8 px-1">
-      <div className="flex items-center justify-center gap-3 sm:gap-6 max-w-4xl mx-auto">
-        {onLeft ? (
-          <button
-            type="button"
-            onClick={onLeft}
-            className={navBtn}
-            aria-label="Scroll left"
-          >
-            <ChevronLeft size={18} strokeWidth={2.5} />
-          </button>
-        ) : (
-          <div className="w-9 sm:w-10 shrink-0" />
-        )}
+      <div className="flex items-center justify-center">
+        <div className="inline-flex items-center justify-center gap-2 sm:gap-3">
+          {onLeft ? (
+            <button
+              type="button"
+              onClick={onLeft}
+              className={navBtn}
+              aria-label="Scroll left"
+            >
+              <ChevronLeft size={18} strokeWidth={2.5} />
+            </button>
+          ) : null}
 
-        <div className="flex-1 text-center min-w-0">
-          <h2 className="font-display font-extrabold text-xl sm:text-2xl md:text-3xl tracking-tight text-brand-charcoal uppercase leading-tight">
-            {title}
-          </h2>
-          <Link
-            to={linkUrl}
-            className="mt-3 inline-flex items-center justify-center bg-[#8b1a2a] hover:bg-[#6b1420] text-white text-[10px] font-bold uppercase tracking-widest px-7 py-2.5 rounded-full transition-all duration-300 shadow-sm hover:shadow-md hover:scale-105 active:scale-95"
-          >
-            View All
-          </Link>
+          <div className="text-center min-w-0 px-1 sm:px-2">
+            <h2 className="font-display font-extrabold text-xl sm:text-2xl md:text-3xl tracking-tight text-brand-charcoal uppercase leading-tight">
+              {title}
+            </h2>
+            <Link
+              to={linkUrl}
+              className="mt-3 inline-flex items-center justify-center gap-2 bg-[#8b1a2a] hover:bg-[#6b1420] text-white text-xs sm:text-sm font-bold uppercase tracking-widest px-7 py-2.5 rounded-full transition-all duration-300 shadow-sm hover:shadow-md hover:scale-105 active:scale-95 group"
+            >
+              View All
+              <ArrowRight
+                size={14}
+                strokeWidth={2.5}
+                className="transition-transform group-hover:translate-x-0.5"
+              />
+            </Link>
+          </div>
+
+          {onRight ? (
+            <button
+              type="button"
+              onClick={onRight}
+              className={navBtn}
+              aria-label="Scroll right"
+            >
+              <ChevronRight size={18} strokeWidth={2.5} />
+            </button>
+          ) : null}
         </div>
-
-        {onRight ? (
-          <button
-            type="button"
-            onClick={onRight}
-            className={navBtn}
-            aria-label="Scroll right"
-          >
-            <ChevronRight size={18} strokeWidth={2.5} />
-          </button>
-        ) : (
-          <div className="w-9 sm:w-10 shrink-0" />
-        )}
       </div>
     </div>
   );
@@ -299,7 +310,7 @@ function SectionCollections({ section }: { section: HomepageSection }) {
   const products = (section.products ?? []).map((p) => mapDbProduct(p));
 
   return (
-    <Section className="w-full mb-16 overflow-hidden">
+    <Section className="w-full mb-16">
       <CarouselHeader
         title={section.title}
         linkUrl={section.linkUrl || `/shop?section=${section.slug}`}
@@ -316,7 +327,7 @@ function SectionCollections({ section }: { section: HomepageSection }) {
           <Link
             key={product.id}
             to={`/product/${product.id}`}
-            className="flex flex-col w-[180px] shrink-0 snap-center rounded-2xl overflow-hidden border border-brand-border/40 bg-white shadow-sm hover:shadow-md transition-all group"
+            className="flex flex-col w-[180px] shrink-0 snap-start rounded-2xl overflow-hidden border border-brand-border/40 bg-white shadow-sm hover:shadow-md transition-all group"
           >
             <ImagePlaceholder
               aspectRatio="aspect-[4/3]"
@@ -326,10 +337,10 @@ function SectionCollections({ section }: { section: HomepageSection }) {
               subLabel={getCategoryLabel(product.category)}
             />
             <div className="p-3 text-center">
-              <span className="text-[9px] tracking-widest font-black uppercase text-[#d4af37]">
+              <span className="text-xs tracking-widest font-black uppercase text-[#d4af37]">
                 {getCategoryLabel(product.category)}
               </span>
-              <h4 className="font-display font-bold text-xs text-brand-charcoal mt-0.5 group-hover:text-[#8b1a2a]">
+              <h4 className="font-display font-bold text-sm text-brand-charcoal mt-1 group-hover:text-[#8b1a2a] line-clamp-2">
                 {product.name}
               </h4>
             </div>
@@ -602,7 +613,7 @@ function SectionDepartments({ section }: { section: HomepageSection }) {
   const products = (section.products ?? []).map((p) => mapDbProduct(p));
 
   return (
-    <Section className="px-4 sm:px-6 lg:px-8 mb-16 overflow-hidden">
+    <Section className="mb-16">
       <CarouselHeader
         title={section.title}
         linkUrl={section.linkUrl || `/shop?section=${section.slug}`}
@@ -618,7 +629,7 @@ function SectionDepartments({ section }: { section: HomepageSection }) {
         {products.map((product: Product, i: number) => (
           <motion.div
             key={product.id}
-            className="relative w-[min(85vw,280px)] sm:w-[300px] md:w-[320px] shrink-0 snap-center rounded-2xl overflow-hidden cursor-pointer group shadow-sm hover:shadow-xl border border-brand-border/20"
+            className="relative w-[min(85vw,280px)] sm:w-[300px] md:w-[320px] shrink-0 snap-start rounded-2xl overflow-hidden cursor-pointer group shadow-sm hover:shadow-xl border border-brand-border/20"
             style={{ height: "min(72vw, 320px)" }}
             onClick={() => navigate(`/product/${product.id}`)}
             initial={{ opacity: 0, y: 20 }}
@@ -664,7 +675,7 @@ function SectionCarousel({ section }: { section: HomepageSection }) {
   const products = (section.products ?? []).map((p) => mapDbProduct(p));
 
   return (
-    <Section className="px-4 sm:px-6 lg:px-8 mb-16 overflow-hidden">
+    <Section className="mb-16">
       <CarouselHeader
         title={section.title}
         linkUrl={section.linkUrl || `/shop?section=${section.slug}`}
@@ -810,7 +821,10 @@ export const Home: React.FC = () => {
     <div className="pb-20 bg-brand-cream text-brand-charcoal overflow-x-hidden">
       {/* ── 1. HERO ───────────────────────────────────────────── */}
       <Section className="px-4 sm:px-6 lg:px-8 pt-6 mb-16">
-        <div ref={heroRef} className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-brand-charcoal text-white min-h-[48vh] sm:min-h-[52vh] md:min-h-[62vh] flex flex-col justify-center px-5 sm:px-8 md:px-16 py-10 sm:py-14 shadow-md">
+        <div
+          ref={heroRef}
+          className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-brand-charcoal text-white min-h-[48vh] sm:min-h-[52vh] md:min-h-[62vh] flex flex-col justify-center px-5 sm:px-8 md:px-16 py-10 sm:py-14 shadow-md"
+        >
           <motion.div
             className="absolute inset-0 bg-cover bg-center"
             style={{
@@ -928,59 +942,30 @@ export const Home: React.FC = () => {
         </div>
       </Section>
 
-      {/* ── 8. TESTIMONIALS — Infinite Marquee ────────────────── */}
-      <Section className="px-4 sm:px-6 lg:px-8 mb-16 overflow-hidden">
-        <div className="text-center mb-10">
-          <span className="text-[10px] tracking-[0.3em] uppercase text-[#8b1a2a] font-bold">
+      {/* ── 8. TESTIMONIALS — auto-scroll + manual ─────────────── */}
+      <Section className="mb-12 sm:mb-16 overflow-hidden">
+        <div className="text-center mb-5 sm:mb-7 px-4">
+          <span className="text-[10px] sm:text-xs tracking-[0.3em] uppercase text-[#8b1a2a] font-bold">
             Feedback
           </span>
-          <h2 className="font-display font-extrabold text-3xl text-brand-charcoal mt-2 tracking-tight uppercase">
+          <h2 className="font-display font-extrabold text-xl sm:text-2xl md:text-3xl text-brand-charcoal mt-1.5 tracking-tight uppercase">
             What Our Customers Say
           </h2>
-          <div className="w-12 h-[2px] bg-[#8b1a2a] mx-auto mt-3" />
+          <div className="w-10 h-0.5 bg-[#8b1a2a] mx-auto mt-2" />
+          <p className="text-xs sm:text-sm text-brand-text-muted mt-2 max-w-md mx-auto">
+            Auto-scrolls — swipe or use arrows to browse yourself
+          </p>
         </div>
 
-        <div className="relative w-full overflow-hidden py-2">
-          {/* Fade edges */}
-          <div className="absolute left-0 inset-y-0 w-20 md:w-40 bg-gradient-to-r from-brand-cream to-transparent z-10 pointer-events-none" />
-          <div className="absolute right-0 inset-y-0 w-20 md:w-40 bg-gradient-to-l from-brand-cream to-transparent z-10 pointer-events-none" />
-
-          <motion.div
-            className="flex gap-5 w-max"
-            animate={{ x: ["0%", "-50%"] }}
-            transition={{ ease: "linear", duration: 28, repeat: Infinity }}
-          >
-            {[...testimonials, ...testimonials].map((r, idx) => (
-              <Card
-                key={idx}
-                className="w-[300px] md:w-[340px] shrink-0 rounded-2xl border border-brand-border bg-white p-6 shadow-xs hover:shadow-md transition-shadow duration-300"
-              >
-                <div className="flex gap-0.5 mb-4">
-                  {[...Array(r.stars)].map((_, s) => (
-                    <Star
-                      key={s}
-                      size={12}
-                      className="fill-brand-gold text-brand-gold"
-                    />
-                  ))}
-                </div>
-                <p className="text-xs sm:text-sm text-brand-text-muted leading-relaxed italic">
-                  "{r.text}"
-                </p>
-                <div className="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between">
-                  <span className="text-xs font-bold text-brand-charcoal">
-                    {r.name}
-                  </span>
-                  {r.verified && (
-                    <span className="text-[8px] font-black uppercase text-[#8b1a2a] bg-[#8b1a2a]/5 px-2 py-0.5 rounded-full">
-                      Verified
-                    </span>
-                  )}
-                </div>
-              </Card>
-            ))}
-          </motion.div>
-        </div>
+        <CustomerReviewsCarousel
+          items={testimonials.map((r, idx) => ({
+            id: `home-t-${idx}`,
+            stars: r.stars,
+            text: r.text,
+            name: r.name,
+            verified: r.verified,
+          }))}
+        />
       </Section>
 
       {/* ── 8.25. BRAND PHILOSOPHY / INTERACTIVE STORY SHOWCASE (CEO HIGHLIGHT) ── */}
@@ -1201,10 +1186,10 @@ export const Home: React.FC = () => {
                   {feature.icon}
                 </div>
                 <div className="space-y-1.5 sm:space-y-2">
-                  <h3 className="font-display font-extrabold text-[10px] sm:text-[15px] md:text-base text-brand-charcoal tracking-wide uppercase leading-tight">
+                  <h3 className="font-display font-extrabold text-sm sm:text-base md:text-lg text-brand-charcoal tracking-wide uppercase leading-tight">
                     {feature.title}
                   </h3>
-                  <p className="text-[9px] sm:text-xs text-brand-text-muted leading-relaxed max-w-[180px] sm:max-w-[220px] mx-auto font-medium">
+                  <p className="text-sm sm:text-base text-brand-text-muted leading-relaxed max-w-[200px] sm:max-w-[260px] mx-auto font-medium">
                     {feature.desc}
                   </p>
                 </div>
@@ -1224,7 +1209,7 @@ export const Home: React.FC = () => {
             <h2 className="font-display font-extrabold text-3xl text-brand-charcoal tracking-tight uppercase">
               Subscribe For Exclusive Access
             </h2>
-            <p className="text-xs text-brand-text-muted leading-relaxed">
+            <p className="text-base text-brand-text-muted leading-relaxed">
               Receive private notifications for new collection releases, limited
               batch runs, and special offers.
             </p>

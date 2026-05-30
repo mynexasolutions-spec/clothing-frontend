@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { Package, ChevronRight } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { PageHeader } from '../components/PageHeader';
-import { useMyOrders } from '../hooks/useOrders';
+import { useMyOrders, useCancelOrder } from '../hooks/useOrders';
 import { ORDER_STATUS_LABELS, type OrderRow } from '../lib/orderTypes';
 import { getProductImageUrl } from '../lib/optimizeImage';
 import { formatINR } from '../lib/formatCurrency';
 import { OrdersSkeleton } from '../components/ui/skeleton';
+import { useToast } from '../hooks/useToast';
 
 function statusBadge(status: string) {
   const map: Record<string, string> = {
@@ -15,6 +16,7 @@ function statusBadge(status: string) {
     PROCESSING: 'bg-blue-100 text-blue-800 border-blue-200',
     SHIPPED: 'bg-purple-100 text-purple-800 border-purple-200',
     DELIVERED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    CANCELLED: 'bg-red-100 text-red-800 border-red-200',
     SUCCESS: 'bg-emerald-100 text-emerald-800 border-emerald-200',
     FAILED: 'bg-red-100 text-red-800 border-red-200',
   };
@@ -23,8 +25,24 @@ function statusBadge(status: string) {
 
 function OrderDetailPanel({ order, onClose }: { order: OrderRow; onClose: () => void }) {
   const addr = order.shippingAddress as Record<string, string>;
+  const cancelOrder = useCancelOrder();
+  const { showToast } = useToast();
+
+  const handleCancel = async () => {
+    if (window.confirm('Are you sure you want to cancel this order? This action cannot be undone.')) {
+      try {
+        await cancelOrder.mutateAsync(order.id);
+        showToast('Order cancelled successfully', 'success');
+        onClose();
+      } catch (err: any) {
+        const msg = err.response?.data?.message || 'Failed to cancel order';
+        showToast(msg, 'error');
+      }
+    }
+  };
+
   return (
-    <div className="mt-4 p-4 sm:p-5 rounded-xl border border-brand-border/40 bg-[#faf8f5] space-y-4 text-sm">
+    <div className="mt-4 p-4 sm:p-5 rounded-xl border border-brand-border/40 bg-[#faf8f5] space-y-4 text-sm text-left">
       <div className="flex justify-between items-start">
         <h3 className="font-display font-extrabold uppercase text-[#8b1a2a]">Order Details</h3>
         <button type="button" onClick={onClose} className="text-xs font-bold uppercase text-brand-text-muted">
@@ -48,12 +66,12 @@ function OrderDetailPanel({ order, onClose }: { order: OrderRow; onClose: () => 
       <div>
         <p className="text-brand-text-muted uppercase tracking-wider text-[10px] mb-1">Shipping</p>
         <p className="text-brand-charcoal">
-          {addr.firstName} {addr.lastName}
+          {addr.firstName || addr.fullName} {addr.lastName || ''}
           <br />
-          {addr.addressLine1}
-          {addr.addressLine2 ? `, ${addr.addressLine2}` : ''}
+          {addr.addressLine1 || addr.address}
+          {(addr.addressLine2 || addr.apartment) ? `, ${addr.addressLine2 || addr.apartment}` : ''}
           <br />
-          {addr.city}, {addr.pincode}
+          {addr.city}, {addr.pincode || addr.postalCode}
           <br />
           {addr.email}
         </p>
@@ -76,9 +94,22 @@ function OrderDetailPanel({ order, onClose }: { order: OrderRow; onClose: () => 
           );
         })}
       </ul>
+      {order.orderStatus === 'PENDING' && (
+        <div className="border-t border-brand-border/30 pt-4 flex justify-end">
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={cancelOrder.isPending}
+            className="w-full sm:w-auto text-center justify-center bg-red-50 hover:bg-red-100 text-red-700 px-5 py-2.5 rounded-full border border-red-200 font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
+          >
+            {cancelOrder.isPending ? 'Cancelling Order…' : 'Cancel Order'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
+
 
 export const MyOrders: React.FC = () => {
   const { data: orders, isLoading, isError, refetch, isFetching } = useMyOrders();

@@ -517,7 +517,7 @@ export const Shop: React.FC = () => {
       <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
         <aside
           data-lenis-prevent
-          className="hidden md:block w-56 lg:w-64 shrink-0 sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain pr-2 pb-4 select-none [scrollbar-gutter:stable]"
+          className="hidden md:block w-56 lg:w-64 shrink-0 sticky top-32 max-h-[calc(100vh-8rem)] overflow-y-auto overscroll-contain pr-2 pb-4 select-none [scrollbar-gutter:stable]"
         >
           <div className="space-y-6 min-h-0">
           {filtersLoading ? <ShopFiltersSkeleton /> : <ShopFiltersPanel {...filterPanelProps} />}

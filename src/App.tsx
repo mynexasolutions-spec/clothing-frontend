@@ -27,6 +27,9 @@ const AdminCategories = lazy(() => import('./pages/admin/AdminCategories').then(
 const AdminSections = lazy(() => import('./pages/admin/AdminSections').then((m) => ({ default: m.AdminSections })));
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders').then((m) => ({ default: m.AdminOrders })));
 const AdminBlogs = lazy(() => import('./pages/admin/AdminBlogs').then((m) => ({ default: m.AdminBlogs })));
+const AdminBlogCategories = lazy(() => import('./pages/admin/AdminBlogCategories').then((m) => ({ default: m.AdminBlogCategories })));
+const AdminCoupons = lazy(() => import('./pages/admin/AdminCoupons').then((m) => ({ default: m.AdminCoupons })));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then((m) => ({ default: m.AdminSettings })));
 const AdminContact = lazy(() => import('./pages/admin/AdminContact').then((m) => ({ default: m.AdminContact })));
 const MyOrders = lazy(() => import('./pages/MyOrders').then((m) => ({ default: m.MyOrders })));
 
@@ -84,6 +87,9 @@ function App() {
                         <Route path="sections" element={<AdminSections />} />
                         <Route path="orders" element={<AdminOrders />} />
                         <Route path="blogs" element={<AdminBlogs />} />
+                        <Route path="blogs/categories" element={<AdminBlogCategories />} />
+                        <Route path="coupons" element={<AdminCoupons />} />
+                        <Route path="settings" element={<AdminSettings />} />
                         <Route path="contact" element={<AdminContact />} />
                       </Route>
                     </Routes>

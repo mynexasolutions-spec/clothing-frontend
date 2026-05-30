@@ -42,8 +42,11 @@ export const StorefrontShell: React.FC<{ children: React.ReactNode }> = ({ child
     <>
       <Navbar />
       <CartDrawer />
-      {children}
+      <div className="pt-[92px] sm:pt-[116px] pb-[76px] md:pb-0">
+        {children}
+      </div>
       <Footer />
     </>
   );
 };
+

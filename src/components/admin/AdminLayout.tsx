@@ -12,6 +12,8 @@ import {
   Loader2,
   FileText,
   Mail,
+  Settings,
+  Ticket,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
@@ -43,6 +45,9 @@ export const AdminLayout: React.FC = () => {
     { path: '/admin/sections', label: 'Homepage Sections', icon: <LayoutDashboard size={18} /> },
     { path: '/admin/orders', label: 'Orders', icon: <Package size={18} /> },
     { path: '/admin/blogs', label: 'Blog', icon: <FileText size={18} /> },
+    { path: '/admin/blogs/categories', label: 'Blog Categories', icon: <FolderTree size={18} /> },
+    { path: '/admin/coupons', label: 'Coupons', icon: <Ticket size={18} /> },
+    { path: '/admin/settings', label: 'Settings', icon: <Settings size={18} /> },
     { path: '/admin/contact', label: 'Contact', icon: <Mail size={18} /> },
   ];
 

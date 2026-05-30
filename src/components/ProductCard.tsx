@@ -120,10 +120,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* Info Section */}
       <div className="mt-4 flex flex-col flex-1 justify-between">
         <div>
-          <span className="text-[9px] font-bold uppercase tracking-widest text-brand-text-muted leading-snug">
+          <span className="text-sm font-bold uppercase tracking-widest text-brand-text-muted leading-snug">
             {product.category}
           </span>
-          <h3 className="mt-1 font-display text-[13px] font-black text-brand-charcoal line-clamp-2 leading-snug hover:text-[#8b1a2a] transition-colors">
+          <h3 className="mt-1.5 font-display text-base sm:text-lg font-black text-brand-charcoal line-clamp-2 leading-snug hover:text-[#8b1a2a] transition-colors">
             <Link to={`/product/${product.id}`}>{product.name}</Link>
           </h3>
         </div>
@@ -131,8 +131,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* Pricing & Rating Summary */}
         <div className="mt-3 flex justify-between items-center border-t border-brand-border/30 pt-2">
           <span className="text-base font-black text-[#8b1a2a]">﷼{Number(product.price).toLocaleString('en-OM')}</span>
-          <span className="text-[10px] text-brand-text-muted font-medium">
-            ★ {product.rating} <span className="text-[8px]">({product.reviews})</span>
+          <span className="text-sm text-brand-text-muted font-medium">
+            ★ {product.rating} <span className="text-sm">({product.reviews})</span>
           </span>
         </div>
 
@@ -145,7 +145,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               e.stopPropagation();
               setShowMobileSizes((v) => !v);
             }}
-            className="w-full text-[10px] font-bold uppercase tracking-widest text-[#8b1a2a] border border-[#8b1a2a]/30 py-2.5 rounded-lg hover:bg-[#8b1a2a]/5"
+            className="w-full text-xs sm:text-sm font-bold uppercase tracking-widest text-[#8b1a2a] border border-[#8b1a2a]/30 py-2.5 rounded-lg hover:bg-[#8b1a2a]/5"
           >
             {showMobileSizes ? 'Hide Sizes' : 'Select Size'}
           </button>
