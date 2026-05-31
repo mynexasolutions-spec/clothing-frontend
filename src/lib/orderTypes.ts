@@ -39,6 +39,8 @@ export interface OrderRow {
   paymentStatus: string;
   orderStatus: OrderStatus | string;
   shippingAddress: Record<string, unknown>;
+  billingAddress?: Record<string, unknown> | null;
+  notes?: string | null;
   placedAt: string;
   createdAt: string;
   items: OrderItemRow[];
